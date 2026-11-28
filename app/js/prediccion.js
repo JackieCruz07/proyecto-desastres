@@ -24,6 +24,35 @@
     maximumFractionDigits: 1,
   });
 
+  /* ------------------------------------------------------------------ *
+   * Iconos por tipo de desastre (clave en inglés, valor en español)   *
+   * ------------------------------------------------------------------ */
+  const EMOJI_TIPO = {
+    Flood: "🌊",
+    Storm: "🌪️",
+    Earthquake: "🌍",
+    Drought: "🏜️",
+    Epidemic: "🦠",
+    Wildfire: "🔥",
+    "Extreme temperature": "🌡️",
+    "Mass movement (wet)": "🏔️",
+    "Mass movement (dry)": "🏜️",
+    "Volcanic activity": "🌋",
+    Infestation: "🪲",
+    "Glacial lake outburst flood": "❄️🌊",
+    Impact: "☄️",
+    "Animal incident": "🐾",
+  };
+
+  const ETIQUETA_CAMPO = {
+    tipo: "Tipo de desastre",
+    subtipo: "Subtipo",
+    mes: "Mes del año",
+    escala: "Escala de la magnitud",
+    magnitud: "Magnitud",
+    duracion: "Duración estimada (días)",
+  };
+
   const estado = {
     paquete: null,
     cargando: null,
@@ -174,16 +203,20 @@
     const selectTipo = $("pred-tipo");
     if (selectTipo) {
       selectTipo.innerHTML = "";
-      paquete.catalogo.tipos.forEach((tipo) =>
-        agregarOpcion(selectTipo, tipo.valor, tipo.valor)
-      );
+      paquete.catalogo.tipos.forEach((tipo) => {
+        const texto = traducirTipoDesastre(tipo.valor);
+        const emoji = EMOJI_TIPO[tipo.valor] || "";
+        agregarOpcion(selectTipo, tipo.valor, `${emoji} ${texto}`);
+      });
       selectTipo.value = paquete.catalogo.tipos[0]?.valor || "";
     }
 
     const selectMes = $("pred-mes");
     if (selectMes) {
       selectMes.innerHTML = "";
-      paquete.catalogo.meses.forEach((mes, i) => agregarOpcion(selectMes, i + 1, mes));
+      paquete.catalogo.meses.forEach((mes, i) =>
+        agregarOpcion(selectMes, i + 1, mes)
+      );
       selectMes.value = String(new Date().getMonth() + 1);
     }
 
@@ -210,7 +243,10 @@
     select.innerHTML = "";
     agregarOpcion(select, "", "Sin especificar");
     const lista = estado.paquete.catalogo.subtipos_por_tipo[tipo] || [];
-    lista.forEach((subtipo) => agregarOpcion(select, subtipo.valor, subtipo.valor));
+    lista.forEach((subtipo) => {
+      const texto = traducirTipoDesastre(subtipo.valor);
+      agregarOpcion(select, subtipo.valor, texto);
+    });
     if ([...select.options].some((opcion) => opcion.value === anterior)) {
       select.value = anterior;
     } else {
@@ -256,6 +292,7 @@
     const caja = $("pred-contexto");
     if (!caja || !pais) return;
     const partes = [
+      pais.nombre || pais.iso,
       pais.region || "Sin región",
       `PIB per cápita ${formatoMoneda(pais.pib_pc_mxn)}`,
       `Población ${formatoNumero(pais.poblacion)}`,
@@ -711,6 +748,8 @@
     const acuerdo = Math.abs(datos.clasificacion.red - datos.clasificacion.xgb);
     const nivelAcuerdo = acuerdo < 0.08 ? "Alto" : acuerdo < 0.18 ? "Medio" : "Bajo";
     const metrica = estado.paquete.metricas.clasificacion;
+    const tipoEmoji = EMOJI_TIPO[datos.tipo] || "";
+    const tipoEspanol = traducirTipoDesastre(datos.tipo);
 
     const filasFactores = datos.factores.length
       ? datos.factores
@@ -729,6 +768,15 @@
           .join("")
       : `<li><span class="prediccion-factor__icono" aria-hidden="true">·</span><span>Sin factores dominantes</span><strong>0 pts</strong></li>`;
 
+    const escenarioTexto = [
+      `${tipoEmoji} ${tipoEspanol}`,
+      `en ${datos.pais.nombre || datos.pais.iso}`,
+      `durante el mes ${datos.mes ? datos.mes : "sin especificar"}`,
+      datos.magnitud != null ? `con magnitud ${datos.magnitud}` : "",
+    ]
+      .filter(Boolean)
+      .join(", ");
+
     caja.innerHTML = `
       <div class="prediccion-veredicto prediccion-veredicto--${datos.nivel.clase}">
         <div>
@@ -739,20 +787,21 @@
       </div>
       <div class="prediccion-barra" aria-hidden="true"><span style="width:${probabilidad}%"></span></div>
       <p class="prediccion-explicacion">
-        ${datos.nivel.explicacion} Aproximadamente ${probabilidad} de cada 100
-        eventos con estas características serían de alto impacto.
+        <strong>Escenario:</strong> ${escenarioTexto}. ${datos.nivel.explicacion}
+        Aproximadamente ${probabilidad} de cada 100 eventos con estas
+        características serían de alto impacto.
       </p>
 
       <div class="prediccion-kpis">
         <article class="prediccion-kpi">
-          <span>Personas afectadas</span>
+          <span>Personas afectadas estimadas</span>
           <strong>${formatoNumero(datos.afectados.mediana)}</strong>
           <small>Intervalo 80 %: ${formatoNumero(datos.limiteAfectados[0])} – ${formatoNumero(
             datos.limiteAfectados[1]
           )}</small>
         </article>
         <article class="prediccion-kpi">
-          <span>Daño económico</span>
+          <span>Daño económico estimado</span>
           <strong>${formatoMoneda(datos.dano.mediana * 1000)}</strong>
           <small>Intervalo 80 %: ${formatoMoneda(
             datos.limiteDano[0]
@@ -767,7 +816,7 @@
         <div><span>XGBoost</span><strong>${Math.round(
           datos.clasificacion.xgb * 100
         )}%</strong></div>
-        <div><span>Acuerdo</span><strong>${nivelAcuerdo}</strong></div>
+        <div><span>Acuerdo entre modelos</span><strong>${nivelAcuerdo}</strong></div>
       </div>
 
       <h3 class="prediccion-subtitulo">¿Qué mueve la estimación?</h3>
@@ -778,7 +827,7 @@
       </p>
 
       <p class="prediccion-metricas">
-        Prueba 2024–2025 · ROC-AUC ${metrica.red_neuronal.roc_auc.toFixed(2)} (red)
+        Métricas en prueba 2024–2025 · ROC-AUC ${metrica.red_neuronal.roc_auc.toFixed(2)} (red)
         y ${metrica.xgboost.roc_auc.toFixed(2)} (XGBoost) · F1
         ${metrica.red_neuronal.f1.toFixed(2)} y ${metrica.xgboost.f1.toFixed(2)} ·
         ${formatoNumero(metrica.red_neuronal.n)} eventos.
@@ -786,8 +835,9 @@
     `;
     caja.hidden = false;
     anunciar(
-      `${datos.nivel.etiqueta}: ${probabilidad} % de probabilidad de alto impacto. ` +
-        `Personas afectadas estimadas: ${formatoNumero(datos.afectados.mediana)}.`
+      `${datos.nivel.etiqueta}: ${probabilidad} % de probabilidad de alto impacto para ` +
+        `${tipoEspanol} en ${datos.pais.nombre || datos.pais.iso}. Personas afectadas estimadas: ` +
+        `${formatoNumero(datos.afectados.mediana)}.`
     );
     if (window.innerWidth <= 900) {
       caja.scrollIntoView({ behavior: "smooth", block: "start" });

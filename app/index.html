@@ -486,9 +486,9 @@
               <p class="bloque__kicker">RED NEURONAL + XGBOOST</p>
               <h2 class="bloque__titulo">Estimar el impacto de un desastre</h2>
               <p class="bloque__ayuda">
-                Elige un escenario y el modelo estima la probabilidad de que
-                sea de alto impacto, además de las personas que podrían
-                resultar afectadas. Todo se calcula en tu dispositivo.
+                Completa el escenario y el modelo estima, en tu dispositivo, la
+                probabilidad de que sea de alto impacto, las personas que
+                podrían resultar afectadas y el daño económico aproximado.
               </p>
               <div
                 class="prediccion-estado"
@@ -501,7 +501,7 @@
             </section>
 
             <section class="bloque">
-              <h2 class="bloque__titulo">Escenario</h2>
+              <h2 class="bloque__titulo">1. ¿Dónde y qué?</h2>
 
               <label class="campo">
                 <span class="campo__etiqueta">País o territorio</span>
@@ -518,16 +518,20 @@
                 <span class="campo__etiqueta">Mes del año</span>
                 <select id="pred-mes"></select>
               </label>
+            </section>
+
+            <section class="bloque">
+              <h2 class="bloque__titulo">2. Detalles adicionales (opcional)</h2>
 
               <details class="prediccion-avanzado">
-                <summary>Ajustes avanzados (opcional)</summary>
+                <summary>Rellenar si se conocen</summary>
 
                 <label class="campo">
                   <span class="campo__etiqueta">Subtipo</span>
                   <select id="pred-subtipo"></select>
                 </label>
 
-                <label class="campo">
+                <label class="campo campo--magnitud">
                   <span class="campo__etiqueta">Magnitud</span>
                   <input
                     id="pred-magnitud"
@@ -555,34 +559,34 @@
                   />
                 </label>
               </details>
-
-              <button id="btn-predecir" class="boton boton--primario" type="button">
-                Calcular riesgo
-              </button>
-              <p class="bloque__nota">
-                La estimación es estadística y no sustituye una alerta oficial.
-                Los modelos se entrenaron con EM-DAT 2000–2025.
-              </p>
             </section>
 
-            <section
-              class="bloque prediccion-resultados"
-              id="pred-resultados"
-              aria-live="polite"
-              hidden
-            ></section>
-
-            <section class="bloque nota">
-              <p class="nota__titulo">CÓMO FUNCIONA</p>
-              <p>
-                Se comparan dos modelos: una red neuronal multicapa con
-                embeddings y XGBoost. La probabilidad mostrada es el promedio
-                de ambos. La estimación de personas afectadas usa la mediana
-                del modelo y un intervalo al 80 %; el daño económico es
-                exploratorio porque falta en cerca de 70 % de los eventos.
-              </p>
-            </section>
+            <button id="btn-predecir" class="boton boton--primario" type="button">
+              Calcular riesgo
+            </button>
+            <p class="bloque__nota">
+              La estimación es estadística y no sustituye una alerta oficial.
+              Los modelos se entrenaron con EM-DAT 2000–2025.
+            </p>
           </div>
+
+          <section
+            class="bloque prediccion-resultados"
+            id="pred-resultados"
+            aria-live="polite"
+            hidden
+          ></section>
+
+          <section class="bloque nota">
+            <p class="nota__titulo">CÓMO FUNCIONA</p>
+            <p>
+              Se comparan dos modelos: una red neuronal multicapa con
+              embeddings y XGBoost. La probabilidad mostrada es el promedio
+              de ambos. La estimación de personas afectadas usa la mediana
+              del modelo y un intervalo al 80 %; el daño económico es
+              exploratorio porque falta en cerca de 70 % de los eventos.
+            </p>
+          </section>
 
           <!-- Nota metodológica -->
           <section class="bloque nota">

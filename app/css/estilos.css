@@ -3407,3 +3407,46 @@ kbd {
     grid-template-columns: 1fr;
   }
 }
+
+/* ------------------- 22b. MEJORAS UX PREDICCIÓN ---------------------- */
+.campo select option {
+  font-size: 15px;
+}
+
+.campo select option:first-child {
+  color: var(--muted);
+}
+
+.campo--magnitud input {
+  padding-right: 40px;
+}
+
+.prediccion-avanzado[open] {
+  border-color: var(--borde-fuerte);
+  background: var(--superficie);
+}
+
+.prediccion-veredicto {
+  position: relative;
+  overflow: hidden;
+}
+
+.prediccion-veredicto::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: var(--gradiente);
+}
+
+.prediccion-veredicto--bajo::before {
+  background: var(--azul-oceano, #1b4576);
+}
+
+.prediccion-veredicto--medio::before {
+  background: var(--amarillo);
+}
+
+.prediccion-veredicto--alto::before {
+  background: var(--rojo);
+}
