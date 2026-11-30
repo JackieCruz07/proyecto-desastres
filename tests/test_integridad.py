@@ -10,6 +10,7 @@ Uso:
 
 import csv
 import json
+import re
 import subprocess
 import sys
 import unittest
@@ -210,9 +211,46 @@ class TestInterfaz(unittest.TestCase):
         shell = (RAIZ / "app" / "js" / "ui_shell.js").read_text(encoding="utf-8")
         self.assertIn('data-pestana="prediccion"', html)
         self.assertIn('id="vista-prediccion"', html)
-        self.assertIn('src="js/prediccion.js"', html)
+        # El sufijo ?v=... controla la caché del navegador.
+        self.assertRegex(html, r'src="js/prediccion\.js(?:\?[^"]*)?"')
         self.assertIn('"1", "2", "3", "4", "5"', shell)
         self.assertIn('"prediccion"', shell)
+
+    def test_prediccion_todo_en_espanol(self):
+        """Tipos, subtipos y regiones del formulario se muestran en español."""
+        from src.diccionario_desastres import (
+            DICCIONARIO,
+            REGIONES,
+            SUBTIPOS,
+        )
+
+        js = (RAIZ / "app" / "js" / "prediccion.js").read_text(encoding="utf-8")
+        diccionario_js = (
+            RAIZ / "app" / "js" / "diccionario_desastres.js"
+        ).read_text(encoding="utf-8")
+        paquete = json.loads(
+            (RAIZ / "app" / "modelos" / "modelo_prediccion.json").read_text(
+                encoding="utf-8"
+            )
+        )
+
+        catalogo = paquete["catalogo"]
+        tipos = [item["valor"] for item in catalogo["tipos"]]
+        subtipos = [
+            item["valor"]
+            for lista in catalogo["subtipos_por_tipo"].values()
+            for item in lista
+        ]
+        regiones = [pais["region"] for pais in catalogo["paises"] if pais.get("region")]
+
+        self.assertFalse([tipo for tipo in tipos if tipo not in DICCIONARIO])
+        self.assertFalse(
+            [s for s in subtipos if s not in SUBTIPOS and s not in DICCIONARIO]
+        )
+        self.assertFalse([r for r in regiones if r not in REGIONES])
+        self.assertIn("traducirSubtipo(subtipo.valor)", js)
+        self.assertIn("traducirRegion(pais.region)", js)
+        self.assertIn('"Inundación fluvial"', diccionario_js)
 
     def test_validar_ui(self):
         resultado = subprocess.run(

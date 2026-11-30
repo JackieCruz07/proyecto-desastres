@@ -244,7 +244,7 @@
     agregarOpcion(select, "", "Sin especificar");
     const lista = estado.paquete.catalogo.subtipos_por_tipo[tipo] || [];
     lista.forEach((subtipo) => {
-      const texto = traducirTipoDesastre(subtipo.valor);
+      const texto = traducirSubtipo(subtipo.valor);
       agregarOpcion(select, subtipo.valor, texto);
     });
     if ([...select.options].some((opcion) => opcion.value === anterior)) {
@@ -293,7 +293,7 @@
     if (!caja || !pais) return;
     const partes = [
       pais.nombre || pais.iso,
-      pais.region || "Sin región",
+      traducirRegion(pais.region) || "Sin región",
       `PIB per cápita ${formatoMoneda(pais.pib_pc_mxn)}`,
       `Población ${formatoNumero(pais.poblacion)}`,
     ];
@@ -768,10 +768,18 @@
           .join("")
       : `<li><span class="prediccion-factor__icono" aria-hidden="true">·</span><span>Sin factores dominantes</span><strong>0 pts</strong></li>`;
 
+    const subtipoEspanol =
+      datos.subtipo && datos.subtipo !== "Sin dato"
+        ? traducirSubtipo(datos.subtipo)
+        : "";
+    const mesEspanol =
+      estado.paquete?.catalogo?.meses?.[Number(datos.mes) - 1] || "";
+    const mesTexto = mesEspanol ? mesEspanol.toLowerCase() : "";
+
     const escenarioTexto = [
-      `${tipoEmoji} ${tipoEspanol}`,
+      `${tipoEmoji} ${tipoEspanol}${subtipoEspanol ? ` — ${subtipoEspanol}` : ""}`,
       `en ${datos.pais.nombre || datos.pais.iso}`,
-      `durante el mes ${datos.mes ? datos.mes : "sin especificar"}`,
+      mesTexto ? `durante ${mesTexto}` : "sin mes especificado",
       datos.magnitud != null ? `con magnitud ${datos.magnitud}` : "",
     ]
       .filter(Boolean)

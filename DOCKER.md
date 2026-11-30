@@ -32,6 +32,12 @@ Para detener la aplicación:
 docker compose down
 ```
 
+> **Importante:** si hay cambios en la aplicación y el contenedor ya estaba
+> levantado, ejecuta de nuevo `docker compose up --build -d` (con `--build`).
+> De lo contrario Docker reutiliza la imagen anterior y verás la versión
+> antigua, aunque el código ya esté actualizado. La caché del navegador también
+> se renueva sola porque cada archivo lleva un sufijo `?v=` en `index.html`.
+
 ## Opción sin Docker Compose
 
 ```bash

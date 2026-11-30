@@ -386,7 +386,10 @@ def main() -> int:
         f"{len(escuchados)}/{len(EVENTOS)} eventos: {', '.join(sorted(escuchados))}",
     )
 
-    orden_scripts = re.findall(r'<script src="js/([\w_]+\.js)"', html_texto)
+    # Se acepta el sufijo de versión (?v=...) usado para renovar la caché.
+    orden_scripts = re.findall(
+        r'<script src="js/([\w_]+\.js)(?:\?[^"]*)?"', html_texto
+    )
     agregar(
         "Integración",
         "ui_shell.js se carga después de app.js",
