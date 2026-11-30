@@ -24,35 +24,6 @@
     maximumFractionDigits: 1,
   });
 
-  /* ------------------------------------------------------------------ *
-   * Iconos por tipo de desastre (clave en inglés, valor en español)   *
-   * ------------------------------------------------------------------ */
-  const EMOJI_TIPO = {
-    Flood: "🌊",
-    Storm: "🌪️",
-    Earthquake: "🌍",
-    Drought: "🏜️",
-    Epidemic: "🦠",
-    Wildfire: "🔥",
-    "Extreme temperature": "🌡️",
-    "Mass movement (wet)": "🏔️",
-    "Mass movement (dry)": "🏜️",
-    "Volcanic activity": "🌋",
-    Infestation: "🪲",
-    "Glacial lake outburst flood": "❄️🌊",
-    Impact: "☄️",
-    "Animal incident": "🐾",
-  };
-
-  const ETIQUETA_CAMPO = {
-    tipo: "Tipo de desastre",
-    subtipo: "Subtipo",
-    mes: "Mes del año",
-    escala: "Escala de la magnitud",
-    magnitud: "Magnitud",
-    duracion: "Duración estimada (días)",
-  };
-
   const estado = {
     paquete: null,
     cargando: null,
@@ -203,11 +174,9 @@
     const selectTipo = $("pred-tipo");
     if (selectTipo) {
       selectTipo.innerHTML = "";
-      paquete.catalogo.tipos.forEach((tipo) => {
-        const texto = traducirTipoDesastre(tipo.valor);
-        const emoji = EMOJI_TIPO[tipo.valor] || "";
-        agregarOpcion(selectTipo, tipo.valor, `${emoji} ${texto}`);
-      });
+      paquete.catalogo.tipos.forEach((tipo) =>
+        agregarOpcion(selectTipo, tipo.valor, traducirTipoDesastre(tipo.valor))
+      );
       selectTipo.value = paquete.catalogo.tipos[0]?.valor || "";
     }
 
@@ -748,7 +717,6 @@
     const acuerdo = Math.abs(datos.clasificacion.red - datos.clasificacion.xgb);
     const nivelAcuerdo = acuerdo < 0.08 ? "Alto" : acuerdo < 0.18 ? "Medio" : "Bajo";
     const metrica = estado.paquete.metricas.clasificacion;
-    const tipoEmoji = EMOJI_TIPO[datos.tipo] || "";
     const tipoEspanol = traducirTipoDesastre(datos.tipo);
 
     const filasFactores = datos.factores.length
@@ -777,7 +745,7 @@
     const mesTexto = mesEspanol ? mesEspanol.toLowerCase() : "";
 
     const escenarioTexto = [
-      `${tipoEmoji} ${tipoEspanol}${subtipoEspanol ? ` — ${subtipoEspanol}` : ""}`,
+      `${tipoEspanol}${subtipoEspanol ? ` — ${subtipoEspanol}` : ""}`,
       `en ${datos.pais.nombre || datos.pais.iso}`,
       mesTexto ? `durante ${mesTexto}` : "sin mes especificado",
       datos.magnitud != null ? `con magnitud ${datos.magnitud}` : "",
