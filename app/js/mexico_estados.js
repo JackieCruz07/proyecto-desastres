@@ -79,6 +79,8 @@
     intensidad: 0.7,
     alturaMaxima: 120000,
     escala: "auto", // "auto" | "lineal" | "log"
+    metricaTipos: "eventos",
+    graficas: { evolucion: null, impacto: null, dano: null, tipos: null },
   };
 
   const ui = {};
@@ -449,9 +451,22 @@
   function conectarMapa() {
     const mapa = estado.mapa;
 
-    mapa.on("mousemove", "estados-fill", (evento) => {
-      const rasgo = evento.features[0];
-      const iso = rasgo.properties.id;
+    const limpiarTooltip = () => {
+      mapa.getCanvas().style.cursor = "";
+      ui.tooltip.classList.remove("visible");
+      ui.tooltip.setAttribute("aria-hidden", "true");
+    };
+
+    mapa.on("mousemove", (evento) => {
+      const capas = mapa.queryRenderedFeatures(evento.point, {
+        layers: ["estados-fill"],
+      });
+      if (!capas.length) {
+        limpiarTooltip();
+        return;
+      }
+
+      const iso = capas[0].properties.id;
       const variable = estado.filtros.variable;
       const valor = (estado.agregados[iso] || {})[variable] || 0;
       const posicion = rankingDe(variable).indexOf(iso) + 1;
@@ -471,11 +486,9 @@
       ui.tooltip.setAttribute("aria-hidden", "false");
     });
 
-    mapa.on("mouseleave", "estados-fill", () => {
-      mapa.getCanvas().style.cursor = "";
-      ui.tooltip.classList.remove("visible");
-      ui.tooltip.setAttribute("aria-hidden", "true");
-    });
+    mapa.on("mouseleave", limpiarTooltip);
+    mapa.getCanvas().addEventListener("mouseleave", limpiarTooltip);
+    mapa.getContainer().addEventListener("mouseleave", limpiarTooltip);
 
     mapa.on("click", "estados-fill", (evento) => {
       seleccionar(evento.features[0].properties.id);
@@ -601,7 +614,349 @@
       .slice(0, 4);
   }
 
+  /* ---------------------------------------------------------------------- *
+   * 5b. Gráficas del estado (mismo enfoque que el panel global)            *
+   * ---------------------------------------------------------------------- */
+
+  const PALETA_GRAFICAS_MEX = [
+    "#4c1d95",
+    "#ee3e29",
+    "#ffb71b",
+    "#fa8a9a",
+    "#6d3bc0",
+    "#ff8a5f",
+    "#a855c9",
+    "#f9a8b2",
+  ];
+
+  const METRICAS_MEX = {
+    eventos: { etiqueta: "eventos", formato: "entero" },
+    defunciones: { etiqueta: "defunciones", formato: "entero" },
+    afectados: { etiqueta: "afectados", formato: "entero" },
+    dano_mxn: { etiqueta: "daño económico", formato: "moneda" },
+  };
+
+  /** Agrega la serie del estado por año y por tipo con los filtros activos. */
+  function serieEstado(iso) {
+    const { min, max, tipo } = estado.filtros;
+    const porAnio = new Map();
+    const porTipo = new Map();
+
+    (estado.datos.serie[iso] || []).forEach((fila) => {
+      const [anio, tipoFila, dano, def, afectados, viviendas] = fila;
+      if (anio < min || anio > max) return;
+      if (tipo !== "todos" && tipoFila !== tipo) return;
+
+      const anual = porAnio.get(anio) || {
+        anio,
+        eventos: 0,
+        dano_mxn: 0,
+        defunciones: 0,
+        afectados: 0,
+        viviendas: 0,
+      };
+      anual.eventos += 1;
+      anual.dano_mxn += dano;
+      anual.defunciones += def;
+      anual.afectados += afectados;
+      anual.viviendas += viviendas;
+      porAnio.set(anio, anual);
+
+      const agrupado = porTipo.get(tipoFila) || {
+        tipo: tipoFila,
+        eventos: 0,
+        dano_mxn: 0,
+        defunciones: 0,
+        afectados: 0,
+        viviendas: 0,
+      };
+      agrupado.eventos += 1;
+      agrupado.dano_mxn += dano;
+      agrupado.defunciones += def;
+      agrupado.afectados += afectados;
+      agrupado.viviendas += viviendas;
+      porTipo.set(tipoFila, agrupado);
+    });
+
+    return {
+      porAnio: [...porAnio.values()].sort((a, b) => a.anio - b.anio),
+      porTipo: [...porTipo.values()].sort((a, b) => b.eventos - a.eventos),
+    };
+  }
+
+  function destruirGraficasEstado() {
+    Object.values(estado.graficas).forEach((grafica) => {
+      if (grafica) grafica.destroy();
+    });
+    estado.graficas = { evolucion: null, impacto: null, dano: null, tipos: null };
+  }
+
+  function notaGrafica(id, texto) {
+    const nota = document.getElementById(id);
+    if (nota) nota.textContent = texto;
+  }
+
+  /** Dibuja evolución, impacto, daño y distribución por tipo del estado. */
+  function renderGraficasEstado(iso) {
+    if (!window.Chart) return;
+    const { porAnio, porTipo } = serieEstado(iso);
+    const etiquetas = porAnio.map((fila) => fila.anio);
+
+    // --- Evolución temporal -------------------------------------------
+    const canvasEvolucion = document.getElementById("mex-graf-evolucion");
+    if (canvasEvolucion && porAnio.length) {
+      estado.graficas.evolucion = new Chart(canvasEvolucion, {
+        type: "line",
+        data: {
+          labels: etiquetas,
+          datasets: [
+            {
+              label: "Eventos",
+              data: porAnio.map((fila) => fila.eventos),
+              borderColor: "#4c1d95",
+              backgroundColor: "rgba(76, 29, 149, 0.12)",
+              fill: true,
+              tension: 0.3,
+              pointRadius: 0,
+              borderWidth: 2,
+              yAxisID: "y",
+            },
+            {
+              label: "Defunciones",
+              data: porAnio.map((fila) => fila.defunciones),
+              borderColor: "#ee3e29",
+              backgroundColor: "#ee3e29",
+              tension: 0.3,
+              pointRadius: 0,
+              borderWidth: 1.8,
+              borderDash: [5, 4],
+              yAxisID: "y1",
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: {
+              labels: { boxWidth: 9, font: { size: 9 }, color: "#3c3358" },
+            },
+          },
+          scales: {
+            x: { ticks: { font: { size: 9 }, color: "#7a7191" }, grid: { display: false } },
+            y: {
+              ticks: { font: { size: 9 }, color: "#4c1d95" },
+              grid: { color: "rgba(76,29,149,0.08)" },
+              beginAtZero: true,
+            },
+            y1: {
+              position: "right",
+              ticks: { font: { size: 9 }, color: "#ee3e29" },
+              grid: { display: false },
+              beginAtZero: true,
+            },
+          },
+        },
+      });
+    }
+    notaGrafica(
+      "mex-nota-evolucion",
+      porAnio.length
+        ? `${porAnio.length} años con registros entre ${estado.filtros.min} y ${estado.filtros.max}. El eje derecho corresponde a defunciones.`
+        : "Sin registros anuales con los filtros actuales."
+    );
+
+    // --- Impacto humano por año ---------------------------------------
+    const canvasImpacto = document.getElementById("mex-graf-impacto");
+    const hayImpacto =
+      porAnio.some((fila) => fila.defunciones > 0) ||
+      porAnio.some((fila) => fila.afectados > 0);
+    if (canvasImpacto && hayImpacto) {
+      const series = [];
+      if (porAnio.some((fila) => fila.defunciones > 0)) {
+        series.push({
+          type: "bar",
+          label: "Defunciones",
+          data: porAnio.map((fila) => fila.defunciones),
+          backgroundColor: "#ffb71b",
+          borderRadius: 4,
+          maxBarThickness: 16,
+          yAxisID: "y",
+          order: 2,
+        });
+      }
+      if (porAnio.some((fila) => fila.afectados > 0)) {
+        series.push({
+          type: "line",
+          label: "Afectados",
+          data: porAnio.map((fila) => fila.afectados),
+          borderColor: "#4c1d95",
+          backgroundColor: "rgba(76,29,149,0.12)",
+          tension: 0.3,
+          pointRadius: 0,
+          borderWidth: 1.8,
+          fill: true,
+          yAxisID: "y1",
+          order: 1,
+        });
+      }
+      estado.graficas.impacto = new Chart(canvasImpacto, {
+        type: "bar",
+        data: { labels: etiquetas, datasets: series },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: {
+              display: series.length > 1,
+              labels: { boxWidth: 9, font: { size: 9 }, color: "#3c3358" },
+            },
+            tooltip: {
+              callbacks: {
+                label: (contexto) =>
+                  `${contexto.dataset.label}: ${formatearSimple(contexto.raw)}`,
+              },
+            },
+          },
+          scales: {
+            x: { ticks: { font: { size: 9 }, color: "#7a7191" }, grid: { display: false } },
+            y: {
+              ticks: { font: { size: 9 }, color: "#b07800" },
+              grid: { color: "rgba(76,29,149,0.08)" },
+              beginAtZero: true,
+            },
+            y1: {
+              display: porAnio.some((fila) => fila.afectados > 0),
+              position: "right",
+              ticks: { font: { size: 9 }, color: "#4c1d95" },
+              grid: { display: false },
+              beginAtZero: true,
+            },
+          },
+        },
+      });
+    }
+    notaGrafica(
+      "mex-nota-impacto",
+      hayImpacto
+        ? "El eje derecho corresponde a afectados. Solo se grafican los años con datos reportados."
+        : "Sin defunciones ni afectados reportados con los filtros actuales."
+    );
+
+    // --- Daño económico por año ---------------------------------------
+    const canvasDano = document.getElementById("mex-graf-dano");
+    const hayDano = porAnio.some((fila) => fila.dano_mxn > 0);
+    if (canvasDano && hayDano) {
+      estado.graficas.dano = new Chart(canvasDano, {
+        type: "bar",
+        data: {
+          labels: etiquetas,
+          datasets: [
+            {
+              label: "Daño económico",
+              data: porAnio.map((fila) => fila.dano_mxn),
+              backgroundColor: "#fa8a9a",
+              borderRadius: 4,
+              maxBarThickness: 16,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (contexto) => Escalas.formatearValor(contexto.raw, "moneda"),
+              },
+            },
+          },
+          scales: {
+            x: { ticks: { font: { size: 9 }, color: "#7a7191" }, grid: { display: false } },
+            y: {
+              ticks: {
+                font: { size: 9 },
+                color: "#7a7191",
+                callback: (valor) => Escalas.formatearValor(valor, "moneda"),
+              },
+              grid: { color: "rgba(76,29,149,0.08)" },
+              beginAtZero: true,
+            },
+          },
+        },
+      });
+    }
+    notaGrafica(
+      "mex-nota-dano",
+      hayDano
+        ? `${porAnio.filter((fila) => fila.dano_mxn > 0).length} de ${porAnio.length} años con registros reportan daño. Montos en pesos mexicanos.`
+        : "Sin daño económico reportado con los filtros actuales."
+    );
+
+    // --- Distribución por tipo ----------------------------------------
+    const canvasTipos = document.getElementById("mex-graf-tipos");
+    const metrica = METRICAS_MEX[estado.metricaTipos] || METRICAS_MEX.eventos;
+    const tipos = porTipo
+      .filter((fila) => fila[estado.metricaTipos] > 0)
+      .sort((a, b) => b[estado.metricaTipos] - a[estado.metricaTipos])
+      .slice(0, 6);
+    if (canvasTipos && tipos.length) {
+      estado.graficas.tipos = new Chart(canvasTipos, {
+        type: "doughnut",
+        data: {
+          labels: tipos.map((fila) => fila.tipo),
+          datasets: [
+            {
+              data: tipos.map((fila) => fila[estado.metricaTipos]),
+              backgroundColor: PALETA_GRAFICAS_MEX,
+              borderColor: "#ffffff",
+              borderWidth: 2,
+              hoverOffset: 5,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: "56%",
+          plugins: {
+            legend: {
+              position: "bottom",
+              labels: { boxWidth: 8, font: { size: 9 }, color: "#3c3358", padding: 8 },
+            },
+            tooltip: {
+              callbacks: {
+                label: (contexto) =>
+                  `${contexto.label}: ${Escalas.formatearValor(
+                    contexto.raw,
+                    metrica.formato
+                  )}`,
+              },
+            },
+          },
+        },
+      });
+    }
+    const totalMetrica = porTipo.reduce(
+      (suma, fila) => suma + fila[estado.metricaTipos],
+      0
+    );
+    const principal = tipos[0];
+    notaGrafica(
+      "mex-nota-tipos",
+      tipos.length
+        ? `${tipos.length} tipos con ${metrica.etiqueta}. ${
+            principal ? principal.tipo : "—"
+          } concentra ${porcentaje(principal[estado.metricaTipos], totalMetrica)} del total.`
+        : `Sin ${metrica.etiqueta} reportados con los filtros actuales.`
+    );
+  }
+
   function pintarEstado() {
+    destruirGraficasEstado();
     const iso = estado.iso;
     if (!iso) {
       ui.estado.innerHTML = `<p class="mexico-vacio">Haz clic en un estado para ver su ficha.</p>`;
@@ -644,6 +999,38 @@
         <div><span>Viviendas</span><strong>${formatearSimple(datos.viviendas)}</strong></div>
       </div>
 
+      <div class="mexico-graficas">
+        <div class="mexico-graficas__cabecera">
+          <p class="mexico-estado__titulo">Evolución temporal</p>
+          <span class="mexico-graficas__rango">${estado.filtros.min}–${estado.filtros.max}</span>
+        </div>
+        <div class="mexico-grafica"><canvas id="mex-graf-evolucion"></canvas></div>
+        <p class="mexico-grafica__nota" id="mex-nota-evolucion"></p>
+
+        <p class="mexico-estado__titulo">Impacto humano por año</p>
+        <div class="mexico-grafica"><canvas id="mex-graf-impacto"></canvas></div>
+        <p class="mexico-grafica__nota" id="mex-nota-impacto"></p>
+
+        <p class="mexico-estado__titulo">Daño económico por año</p>
+        <div class="mexico-grafica"><canvas id="mex-graf-dano"></canvas></div>
+        <p class="mexico-grafica__nota" id="mex-nota-dano"></p>
+
+        <div class="mexico-graficas__cabecera">
+          <p class="mexico-estado__titulo">Distribución por tipo</p>
+          <label class="campo campo--compacto mexico-graficas__metrica">
+            <span class="campo__etiqueta">Medida</span>
+            <select id="mex-tipos-metrica">
+              <option value="eventos">Eventos</option>
+              <option value="defunciones">Defunciones</option>
+              <option value="afectados">Afectados</option>
+              <option value="dano_mxn">Daño económico</option>
+            </select>
+          </label>
+        </div>
+        <div class="mexico-grafica mexico-grafica--tipos"><canvas id="mex-graf-tipos"></canvas></div>
+        <p class="mexico-grafica__nota" id="mex-nota-tipos"></p>
+      </div>
+
       <p class="mexico-estado__titulo">Eventos más costosos del filtro</p>
       <ul class="mexico-eventos">
         ${
@@ -673,6 +1060,17 @@
     ui.estado.querySelector("[data-ver-en-mapa]").addEventListener("click", () => {
       enfocarEstado(iso);
     });
+
+    const selectorMetrica = ui.estado.querySelector("#mex-tipos-metrica");
+    if (selectorMetrica) {
+      selectorMetrica.value = estado.metricaTipos;
+      selectorMetrica.addEventListener("change", (evento) => {
+        estado.metricaTipos = evento.target.value;
+        destruirGraficasEstado();
+        renderGraficasEstado(iso);
+      });
+    }
+    renderGraficasEstado(iso);
   }
 
   /* ---------------------------------------------------------------------- *

@@ -1,0 +1,342 @@
+\documentclass[10pt,aspectratio=169]{beamer}
+
+% ------------------------------------------------------------
+% Paquetes y codificación
+% ------------------------------------------------------------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{positioning}
+\usepackage{multicol}
+
+% ------------------------------------------------------------
+% Paleta de colores (según imagen de referencia)
+% ------------------------------------------------------------
+\definecolor{colortangerine}{HTML}{F08C21} % Naranja principal
+\definecolor{colorbutter}{HTML}{F2D88F}    % Amarillo crema
+\definecolor{colorblush}{HTML}{E36888}     % Rosa
+\definecolor{colorsea}{HTML}{6698CC}       % Azul
+\definecolor{colormatcha}{HTML}{B4B534}    % Verde oliva
+\definecolor{colortexto}{HTML}{2C3E50}     % Texto institucional oscuro
+\definecolor{colorfondo}{HTML}{FFFFFF}     % Blanco puro
+
+\setbeamercolor{structure}{fg=colortangerine}
+\setbeamercolor{frametitle}{fg=colortangerine}
+\setbeamercolor{title}{fg=colortangerine}
+\setbeamercolor{author}{fg=colortexto}
+\setbeamercolor{date}{fg=colortexto}
+\setbeamercolor{item projected}{bg=colormatcha,fg=colortexto}
+\setbeamercolor{section in toc}{fg=colortangerine}
+\setbeamercolor{subsection in toc}{fg=colorblush}
+\setbeamercolor{block title}{bg=colorbutter,fg=colortangerine}
+\setbeamercolor{block body}{bg=colorfondo,fg=colortexto}
+\setbeamercolor{alerted text}{fg=colorblush}
+
+\setbeamertemplate{itemize item}[circle]
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}{
+  \leavevmode%
+  \hbox{%
+    \begin{beamercolorbox}[wd=.33\paperwidth,ht=2.25ex,dp=1ex,center]{author in head/foot}%
+      \usebeamerfont{author in head/foot}\insertshortauthor
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.33\paperwidth,ht=2.25ex,dp=1ex,center]{title in head/foot}%
+      \usebeamerfont{title in head/foot}\insertshorttitle
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.33\paperwidth,ht=2.25ex,dp=1ex,center]{date in head/foot}%
+      \usebeamerfont{date in head/foot}\insertshortdate{}
+    \end{beamercolorbox}%
+  }\vskip0pt
+}
+\setbeamertemplate{headline}{}
+
+% ------------------------------------------------------------
+% Metadatos
+% ------------------------------------------------------------
+\title[Atlas Global de Desastres]{\texorpdfstring{Atlas Global de Desastres\\Visualización y predicción de impacto}{Atlas Global de Desastres: Visualización y predicción de impacto}}
+\subtitle[Aplicación web con IA en el navegador]{Mapa mundial, panel de México y estimación de riesgo con red neuronal y XGBoost}
+\author[Itzel Yajaira Cruz Hernadez]{Itzel Yajaira Cruz Hernadez}
+\date{\today}
+\institute[Instituto Tecnologico Superior de los Rios]{Instituto Tecnologico Superior de los Rios}
+
+% ------------------------------------------------------------
+% Portada académica personalizada (datos del alumno)
+% ------------------------------------------------------------
+\setbeamertemplate{title page}{
+  % Barra superior con color tangerine
+  \begin{beamercolorbox}[wd=\paperwidth,ht=0.10\paperheight,sep=0cm]{}
+    \colorbox{colortangerine}{\rule{0pt}{\paperheight}}
+  \end{beamercolorbox}
+
+  \vspace{1.0cm}
+
+  % Institución
+  \begin{beamercolorbox}[wd=\paperwidth,center]{}
+    \textcolor{colortangerine}{\fontsize{14}{18}\selectfont\textbf{Instituto Tecnologico Superior de los Rios}}
+  \end{beamercolorbox}
+
+  \vfill
+
+  % Título del proyecto
+  \begin{beamercolorbox}[wd=\paperwidth,center]{colorfondo}
+    \vspace{0.3cm}
+    \textcolor{colortangerine}{\fontsize{26}{32}\selectfont\textbf{Atlas Global de Desastres}}\\[0.35cm]
+  \end{beamercolorbox}
+
+  \vspace{0.8cm}
+
+  % Datos académicos en tabla
+  \begin{beamercolorbox}[wd=\paperwidth,center]{}
+    \begin{tabular}{@{}rl@{}}
+      \textbf{\textcolor{colortangerine}{Alumno:}}   & Itzel Yajaira Cruz Hernadez \\[4pt]
+      \textbf{\textcolor{colortangerine}{Materia:}}  & Análisis y Exploración de datos \\[4pt]
+      \textbf{\textcolor{colortangerine}{Profesor:}} & Dr. Fernando Pech May \\[4pt]
+      \textbf{\textcolor{colortangerine}{Fecha:}}    & \today \\
+    \end{tabular}
+  \end{beamercolorbox}
+
+  \vfill
+
+  % Barra inferior
+  \begin{beamercolorbox}[wd=\paperwidth,ht=0.05\paperheight,sep=0cm]{colorfondo}
+    \centering
+    \textcolor{colorblush}{\small Entrega final del proyecto $\cdot$ Análisis y Exploración de datos}
+  \end{beamercolorbox}
+}
+
+% ------------------------------------------------------------
+% Documento
+% ------------------------------------------------------------
+\begin{document}
+
+% ==================== DIAPOSITIVA 1: PORTADA ====================
+\begin{frame}
+  \titlepage
+\end{frame}
+
+% ==================== DIAPOSITIVA 2: QUÉ ES ====================
+\begin{frame}{¿Qué es la app?}
+  \begin{columns}[t]
+    \begin{column}{0.58\paperwidth}
+      \begin{itemize}
+        \item \textbf{Atlas interactivo} de desastres naturales del periodo 2000--2026.
+        \item \textbf{Mapa mundial} en globo 3D y vista plana con relieve temático.
+        \item \textbf{Paneles por país y por estado de México} con los mismos indicadores.
+        \item \textbf{Pestaña Predecir}: estima probabilidad de alto impacto, personas afectadas y daño económico.
+        \item Todo en \textbf{español} y montos en \textbf{pesos mexicanos (MXN)}.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.42\paperwidth}
+      \begin{center}
+        \colorbox{colorbutter!25}{
+          \begin{minipage}{0.92\columnwidth}
+            \centering
+            \textbf{Ámbito}\\
+            Mundial + México (32 estados)\\[4pt]
+            \textbf{Fuentes}\\
+            EM-DAT $\cdot$ CENAPRED $\cdot$ CONAFOR $\cdot$ WDI\\[4pt]
+            \textbf{IA}\\
+            Red neuronal + XGBoost (local)
+          \end{minipage}
+        }
+      \end{center}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ==================== DIAPOSITIVA 3: PANTALLA PRINCIPAL ====================
+\begin{frame}{Pantalla principal y navegación}
+  \begin{itemize}
+    \item \textbf{5 pestañas principales:} Resumen, Filtros, Capa, México y Predecir.
+    \item \textbf{Atajos de teclado:} \texttt{1--5} cambian pestaña, \texttt{G/P} proyección, \texttt{M} México, \texttt{/} buscar país, \texttt{?} ayuda, \texttt{Esc} cerrar.
+    \item \textbf{Accesible:} navegación solo con teclado, anillos de foco visibles, regiones vivas para lectores de pantalla y contraste adecuado.
+    \item \textbf{Sincronización:} al elegir un país en el mapa, se abre su ficha y el panel detallado se actualiza automáticamente.
+  \end{itemize}
+  \vspace{0.5cm}
+  \begin{alertblock}{Para el usuario}
+    No hace falta instalar nada: se abre en el navegador y funciona sin conexión a internet.
+  \end{alertblock}
+\end{frame}
+
+% ==================== DIAPOSITIVA 4: MAPA MUNDIAL ====================
+\begin{frame}{Mapa mundial y filtros}
+  \begin{columns}[t]
+    \begin{column}{0.60\paperwidth}
+      \begin{itemize}
+        \item \textbf{Dos vistas:} globo 3D (MapLibre GL) y plano Mercator.
+        \item \textbf{Capas temáticas:} color por daños, defunciones, afectados, eventos o viviendas dañadas; elevación o deformación del relieve en 3D.
+        \item \textbf{Filtros:} periodo de tiempo (2000--2026) y tipo de desastre.
+        \item \textbf{Chips activos:} resumen de los filtros aplicados, con opción de quitarlos individualmente.
+        \item \textbf{Tooltips y fichas:} al pasar el mouse o hacer clic en un territorio se muestran sus indicadores clave.
+        \item \textbf{Panel del país:} gráficas de evolución, impacto, daño y tipos con delimitadores de año dentro del panel.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.40\paperwidth}
+      \begin{exampleblock}{Relieve visible desde el inicio}
+        El mapa muestra elevación y deformación temática sin pasos adicionales, tal como se pidió en los requisitos.
+      \end{exampleblock}
+      \vspace{0.4cm}
+      \begin{center}
+        \small
+        Colores de identidad: naranja, crema, rosa, azul y verde oliva.
+      \end{center}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ==================== DIAPOSITIVA 5: MÉXICO ====================
+\begin{frame}{Panel de México: igual que el global}
+  \begin{itemize}
+    \item \textbf{Misma apariencia, parámetros e indicadores} que el mapa mundial.
+    \item \textbf{4,195 desastres naturales} en los 32 estados (2000--2024), fuente CENAPRED / Atlas Nacional de Riesgos.
+    \item Variables: daños (MXN), defunciones, afectados, eventos y viviendas dañadas.
+    \item \textbf{Gráficas por estado:} evolución temporal, impacto humano, daño económico y distribución por tipo, con los mismos filtros del mapa.
+    \item \textbf{Cuatro desastres destacados} con fichas verificadas que abren su estado en el mapa.
+    \item Incendios forestales de CONAFOR en capa separada para no duplicar información.
+  \end{itemize}
+  \vspace{0.4cm}
+  \begin{center}
+    \colorbox{colorblush!20}{
+      \begin{minipage}{0.9\columnwidth}
+        \centering
+        \textbf{México no es un anexo:}\\
+        tiene el mismo relieve, filtros y KPIs que el mapa global.
+      \end{minipage}
+    }
+  \end{center}
+\end{frame}
+
+% ==================== DIAPOSITIVA 6: PREDECIR COMO FUNCIONA ====================
+\begin{frame}{Pestaña Predecir: cómo funciona}
+  \begin{center}
+    \begin{tikzpicture}[node distance=1.2cm]
+      \node[draw=colortangerine,fill=colortangerine!10,rounded corners,minimum width=2.6cm] (p1) {\textbf{1. País, tipo y mes}};
+      \node[draw=colortangerine,fill=colortangerine!10,rounded corners,minimum width=3.2cm,right=of p1] (p2) {\textbf{2. Detalles (opcional)}};
+      \node[draw=colortangerine,fill=colortangerine!15,rounded corners,minimum width=3.4cm,right=of p2] (p3) {\textbf{3. Calcular riesgo}};
+      \node[draw=colorbutter,fill=colorbutter!15,rounded corners,minimum width=4cm,below=1.6cm of p2] (p4) {\textbf{Resultado en pantalla}};
+      \draw[->,thick,colortangerine] (p1) -- (p2);
+      \draw[->,thick,colortangerine] (p2) -- (p3);
+      \draw[->,thick,colortangerine] (p3) -- (p4);
+    \end{tikzpicture}
+  \end{center}
+  \vspace{0.3cm}
+  \begin{itemize}
+    \item Paso 1: eliges país o territorio, tipo de desastre y mes del año y el año.
+    \item Paso 2 (opcional): subtipo, magnitud, escala de magnitud y duración estimada en días.
+    \item Paso 3: pulsas \textbf{Calcular riesgo}. Todo se calcula en el dispositivo, sin servidor ni peticiones externas.
+  \end{itemize}
+\end{frame}
+
+% ==================== DIAPOSITIVA 7: QUÉ MUESTRA ====================
+\begin{frame}{Qué muestra la predicción}
+  \begin{columns}[t]
+    \begin{column}{0.50\paperwidth}
+      \begin{itemize}
+        \item \textbf{Probabilidad de alto impacto} (\%): promedio de la red neuronal y XGBoost.
+        \item \textbf{Personas afectadas estimadas} con intervalo de confianza al 80\%.
+        \item \textbf{Daño económico estimado} en MXN (modelo exploratorio).
+        \item \textbf{Acuerdo entre modelos} (alto / medio / bajo).
+        \item \textbf{Año de proyección} (2026--2035): ajusta población y PIB per cápita con la tendencia 2000--2025.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.50\paperwidth}
+      \begin{itemize}
+        \item \textbf{Factores que mueven la estimación}: flechas que indican qué variable sube o baja el riesgo respecto a un escenario promedio.
+        \item \textbf{Escenario resumido}: tipo, subtipo, país, mes y magnitud.
+        \item \textbf{Métricas de prueba 2024--2025}: ROC-AUC y F1 de ambos modelos.
+        \item Nota: estimación estadística, no sustituye una alerta oficial.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vspace{0.3cm}
+  \begin{alertblock}{Intuitivo}
+    El usuario solo ve entradas claras y resultados inmediatos; la complejidad de la IA queda oculta dentro del modelo.
+  \end{alertblock}
+\end{frame}
+
+% ==================== DIAPOSITIVA 8: DETRÁS DE CADA FUNCIÓN ====================
+\begin{frame}{Detrás de cada función}
+  \begin{multicols}{2}
+    \begin{itemize}
+      \item \textbf{Red neuronal:} capas con ``embeddings'' para convertir país y tipo en números, seguida de capas 64 y 32. Promedio de 5 entrenamientos y calibración de temperatura.
+      \item \textbf{XGBoost:} búsqueda aleatoria de 30 configuraciones con parada temprana y calibración de temperatura.
+      \item \textbf{Entrenamiento:} 2000--2022; validación 2023; prueba 2024--2025.
+      \item \textbf{Objetivo:} evento de alto impacto si fallecidos $\geq$ 35 o afectados $\geq$ 50,000.
+    \end{itemize}
+    \columnbreak
+    \begin{itemize}
+      \item \textbf{Inferencia local:} el paquete completo pesa $\approx$3 MB y viaja en un solo archivo JSON con la app.
+      \item \textbf{Regresión:} estima afectados y daño económico usando la mediana del modelo con intervalos al 80\%.
+      \item \textbf{Sin fuga de información:} los umbrales se calculan solo con datos de entrenamiento.
+      \item \textbf{Resultados:} ROC-AUC $\approx$ 0.82--0.83 en ambos modelos.
+    \end{itemize}
+  \end{multicols}
+\end{frame}
+
+% ==================== DIAPOSITIVA 9: DATOS Y FUENTES ====================
+\begin{frame}{Datos y fuentes}
+  \begin{itemize}
+    \item \textbf{EM-DAT}~\cite{emdat}: 10,907 eventos mundiales y 69 columnas de variables (2000--2025).
+    \item \textbf{CENAPRED}~\cite{cenapred}: 4,195 desastres en México, desglosados por estado.
+    \item \textbf{CONAFOR}~\cite{conafor}: incendios forestales en México (50 ha o más).
+    \item \textbf{World Bank WDI}~\cite{wdi}: PIB per cápita y población por país para ajustar el contexto económico.
+    \item Todos los datos fueron validados, limpios y documentados en notebooks ejecutables.
+  \end{itemize}
+  \vspace{0.3cm}
+  \begin{center}
+    \small
+    Fuentes oficiales $\rightarrow$ datos trazables y reproducibles.
+  \end{center}
+\end{frame}
+
+% ==================== DIAPOSITIVA 11: REFERENCIAS ====================
+\begin{frame}[allowframebreaks]{Referencias y citas}
+  \begin{thebibliography}{9}
+    \beamertemplatebookbibitems
+    \bibitem{emdat}
+    Centre for Research on the Epidemiology of Disasters (CRED).
+    \emph{EM-DAT: The International Disasters Database}.
+    Universidad Católica de Lovaina. Disponible en: \url{https://www.emdat.be/}
+
+    \bibitem{cenapred}
+    Centro Nacional de Prevención de Desastres (CENAPRED).
+    \emph{Atlas Nacional de Riesgos y datos de desastres en México}.
+    Gobierno de México. Disponible en: \url{https://www.gob.mx/cenapred}
+
+    \bibitem{conafor}
+    Comisión Nacional Forestal (CONAFOR).
+    \emph{Incendios forestales en México}.
+    Gobierno de México. Disponible en: \url{https://www.gob.mx/conafor}
+
+    \bibitem{wdi}
+    The World Bank.
+    \emph{World Development Indicators (WDI)}.
+    Disponible en: \url{https://databank.worldbank.org/source/world-development-indicators}
+
+    \bibitem{pytorch}
+    PyTorch Development Team.
+    \emph{PyTorch: Redes neuronales y aprendizaje profundo}.
+    Disponible en: \url{https://pytorch.org/}
+
+    \bibitem{xgboost}
+    XGBoost Development Team.
+    \emph{XGBoost: Árboles impulsados por gradiente}.
+    Disponible en: \url{https://xgboost.readthedocs.io/}
+
+    \bibitem{maplibre}
+    MapLibre Community.
+    \emph{MapLibre GL JS: Mapas interactivos en el navegador}.
+    Disponible en: \url{https://maplibre.org/}
+
+    \bibitem{chartjs}
+    Chart.js Contributors.
+    \emph{Chart.js: Gráficos sencillos en JavaScript}.
+    Disponible en: \url{https://www.chartjs.org/}
+  \end{thebibliography}
+\end{frame}
+
+
+\end{document}

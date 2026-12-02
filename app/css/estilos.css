@@ -1129,6 +1129,33 @@ button {
   grid-column: span 2;
 }
 
+.modal__delimitadores {
+  margin-top: 12px;
+}
+
+.delimitadores {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.campo--rango .campo__etiqueta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.campo--rango .campo__etiqueta strong {
+  color: var(--purpura);
+  font-variant-numeric: tabular-nums;
+}
+
+.campo--rango input[type="range"] {
+  width: 100%;
+  accent-color: var(--purpura);
+}
+
 #modal-pais canvas {
   width: 100% !important;
   height: 230px !important;
@@ -1585,6 +1612,10 @@ button {
 
   .modal__bloque--ancho {
     grid-column: span 1;
+  }
+
+  .delimitadores {
+    grid-template-columns: 1fr;
   }
 
   .mexico-columnas {
@@ -2170,6 +2201,55 @@ body.mexico-abierto {
   color: var(--tinta);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.mexico-graficas {
+  margin: 0 0 14px;
+}
+
+.mexico-graficas__cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.mexico-graficas__rango {
+  font-size: 9.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.mexico-grafica {
+  position: relative;
+  height: 150px;
+  margin-bottom: 2px;
+}
+
+.mexico-grafica--tipos {
+  height: 190px;
+}
+
+.mexico-grafica canvas {
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.mexico-grafica__nota {
+  margin: 0 0 8px;
+  font-size: 9.5px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.mexico-graficas__metrica {
+  max-width: 150px;
+  margin: 0;
+}
+
+.mexico-graficas__metrica .campo__etiqueta {
+  font-size: 8px;
 }
 
 .mexico-eventos {

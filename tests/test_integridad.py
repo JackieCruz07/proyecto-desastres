@@ -156,6 +156,27 @@ class TestModelos(unittest.TestCase):
             self.assertGreaterEqual(ejemplo["pred_nn"], 0.0)
             self.assertGreaterEqual(ejemplo["pred_xgb"], 0.0)
 
+    def test_proyeccion_por_anio(self):
+        """El paquete incluye tasas de crecimiento para proyectar años futuros."""
+        paquete = json.loads(self.MODELO.read_text(encoding="utf-8"))
+        proyeccion = paquete.get("proyeccion", {})
+        self.assertEqual(proyeccion.get("anio_base"), 2025)
+        self.assertEqual(proyeccion.get("horizonte_maximo"), 10)
+
+        paises = paquete["catalogo"]["paises"]
+        con_tasas = [
+            pais
+            for pais in paises
+            if "crecimiento_poblacion" in pais and "crecimiento_pib_pc" in pais
+        ]
+        self.assertEqual(len(con_tasas), len(paises))
+
+        js = (RAIZ / "app" / "js" / "prediccion.js").read_text(encoding="utf-8")
+        self.assertIn("function proyectarPais", js)
+        self.assertIn("pred-anio", js)
+        html = (RAIZ / "app" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('id="pred-anio"', html)
+
     def test_inferencia_sin_internet(self):
         js = (RAIZ / "app" / "js" / "prediccion.js").read_text(encoding="utf-8")
         self.assertNotIn("https://", js)
@@ -215,6 +236,19 @@ class TestInterfaz(unittest.TestCase):
         self.assertRegex(html, r'src="js/prediccion\.js(?:\?[^"]*)?"')
         self.assertIn('"1", "2", "3", "4", "5"', shell)
         self.assertIn('"prediccion"', shell)
+
+    def test_graficas_dinamicas(self):
+        """El panel del país y el de México permiten acotar sus gráficas."""
+        html = (RAIZ / "app" / "index.html").read_text(encoding="utf-8")
+        app = (RAIZ / "app" / "js" / "app.js").read_text(encoding="utf-8")
+        mexico = (RAIZ / "app" / "js" / "mexico_estados.js").read_text(encoding="utf-8")
+        self.assertIn('id="delimitador-anio-min"', html)
+        self.assertIn('id="delimitador-anio-max"', html)
+        self.assertIn("sincronizarDelimitadores", app)
+        self.assertIn("rangoPanel", app)
+        self.assertIn("renderGraficasEstado", mexico)
+        self.assertIn("mex-graf-evolucion", mexico)
+        self.assertIn("mex-tipos-metrica", mexico)
 
     def test_prediccion_todo_en_espanol(self):
         """Tipos, subtipos y regiones del formulario se muestran en español."""

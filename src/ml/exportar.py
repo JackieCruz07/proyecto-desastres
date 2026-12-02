@@ -16,6 +16,7 @@ import pandas as pd
 from . import config
 from .datos import cargar_nombres_paises
 from .red_neuronal import exportar_pesos
+from .tasas_crecimiento import calcular_tasas
 
 
 CONTINENTE_A_REGION = {
@@ -65,6 +66,7 @@ def _catalogo_paises(datos: dict) -> list[dict]:
         if len(valores):
             mediana_pib_region[str(region)] = float(valores.median())
 
+    tasas = calcular_tasas()
     paises = []
     for _, fila in nombres.iterrows():
         iso = str(fila["iso"])
@@ -105,6 +107,12 @@ def _catalogo_paises(datos: dict) -> list[dict]:
                 "densidad": round(densidad, 2),
                 "pib_faltante": faltante_pib,
                 "eventos": int(modas.loc[iso, "eventos"]) if iso in modas.index else 0,
+                "crecimiento_poblacion": round(
+                    float(tasas.get(iso, {}).get("poblacion", 0.0)), 6
+                ),
+                "crecimiento_pib_pc": round(
+                    float(tasas.get(iso, {}).get("pib_pc", 0.0)), 6
+                ),
             }
         )
 
@@ -272,6 +280,14 @@ def exportar_modelos_app(
             "validacion": "2023",
             "prueba": "2024–2025",
             "n_entrenamiento": int(len(entrenamiento)),
+        },
+        "proyeccion": {
+            "anio_base": 2025,
+            "horizonte_maximo": 10,
+            "descripcion": (
+                "Proyección socioeconómica simple: la población y el PIB per "
+                "cápita se ajustan con la tendencia 2000–2025 del país (WDI)."
+            ),
         },
         "esquema": preprocesador.to_dict(),
         "catalogo": {

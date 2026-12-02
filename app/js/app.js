@@ -175,6 +175,7 @@
   function abrirModalPais(codigo) {
     if (!codigo || !ui.modal) return;
     paisActual = codigo;
+    rangoPanel = null;
     if (!ui.modal.open) ui.modal.showModal();
     const cuerpo = ui.modal.querySelector(".modal__cuerpo");
     if (cuerpo) cuerpo.scrollTop = 0;
@@ -183,6 +184,11 @@
   }
 
   function cerrarModalPais() {
+    rangoPanel = null;
+    if (temporizadorPanel) {
+      window.clearTimeout(temporizadorPanel);
+      temporizadorPanel = null;
+    }
     if (ui.modal && ui.modal.open) ui.modal.close();
   }
 
@@ -260,11 +266,25 @@
   function conectarInteraccion() {
     const capaInteractiva = "relleno-coloreado";
 
-    mapa.on("mousemove", capaInteractiva, (e) => {
-      if (!e.features || !e.features.length) return;
-      mapa.getCanvas().style.cursor = "pointer";
+    const limpiarHover = () => {
+      mapa.getCanvas().style.cursor = "";
+      hoverId = null;
+      ocultarTooltip();
+    };
 
-      const territorio = e.features[0].properties;
+    // Se consulta el mapa completo (no solo la capa) para ocultar el
+    // tooltip en cuanto el cursor sale de un país, incluso en el globo 3D.
+    mapa.on("mousemove", (e) => {
+      const capas = mapa.queryRenderedFeatures(e.point, {
+        layers: [capaInteractiva],
+      });
+      if (!capas.length) {
+        if (hoverId !== null) limpiarHover();
+        return;
+      }
+
+      mapa.getCanvas().style.cursor = "pointer";
+      const territorio = capas[0].properties;
       if (hoverId !== territorio.codigo) {
         hoverId = territorio.codigo;
         mostrarTooltip(territorio, e.point);
@@ -273,11 +293,9 @@
       }
     });
 
-    mapa.on("mouseleave", capaInteractiva, () => {
-      mapa.getCanvas().style.cursor = "";
-      hoverId = null;
-      ocultarTooltip();
-    });
+    mapa.on("mouseleave", limpiarHover);
+    mapa.getCanvas().addEventListener("mouseleave", limpiarHover);
+    mapa.getContainer().addEventListener("mouseleave", limpiarHover);
 
     mapa.on("click", capaInteractiva, (e) => {
       if (!e.features || !e.features.length) return;
@@ -573,6 +591,7 @@
 
     // Cualquier cambio de filtro invalida los rankings calculados.
     rankingsActuales = null;
+    rangoPanel = null;
 
     const minEl = document.getElementById("filtro-anio-min");
     const maxEl = document.getElementById("filtro-anio-max");
@@ -728,9 +747,14 @@
         ui.modal.addEventListener("click", (evento) => {
           if (evento.target === ui.modal) cerrarModalPais();
         });
-        ui.modal.addEventListener("close", () =>
-          emitir("atlas:modal", { abierto: false, codigo: null })
-        );
+        ui.modal.addEventListener("close", () => {
+          rangoPanel = null;
+          if (temporizadorPanel) {
+            window.clearTimeout(temporizadorPanel);
+            temporizadorPanel = null;
+          }
+          emitir("atlas:modal", { abierto: false, codigo: null });
+        });
       }
       if (ui.btnAbrirPanel) {
         ui.btnAbrirPanel.addEventListener("click", () => {
@@ -743,6 +767,41 @@
           metricaTipos = evento.target.value;
           if (paisActual && ui.modal && ui.modal.open) renderPanelPais();
         });
+      }
+
+      // Delimitadores de año dentro del panel del país.
+      const delimMin = document.getElementById("delimitador-anio-min");
+      const delimMax = document.getElementById("delimitador-anio-max");
+      if (delimMin && delimMax) {
+        const actualizarDelimitadores = (evento) => {
+          let a1 = Number(delimMin.value);
+          let a2 = Number(delimMax.value);
+          if (a1 > a2) {
+            if (evento && evento.target === delimMin) {
+              a2 = a1;
+              delimMax.value = String(a2);
+            } else {
+              a1 = a2;
+              delimMin.value = String(a1);
+            }
+          }
+          rangoPanel = { a1, a2 };
+          rankingsActuales = null;
+
+          const minValor = document.getElementById("delimitador-min-valor");
+          const maxValor = document.getElementById("delimitador-max-valor");
+          const etiqueta = document.getElementById("delimitador-etiqueta");
+          if (minValor) minValor.textContent = a1;
+          if (maxValor) maxValor.textContent = a2;
+          if (etiqueta) etiqueta.textContent = `${a1} – ${a2}`;
+
+          if (temporizadorPanel) window.clearTimeout(temporizadorPanel);
+          temporizadorPanel = window.setTimeout(() => {
+            if (paisActual && ui.modal && ui.modal.open) renderPanelPais();
+          }, 120);
+        };
+        delimMin.addEventListener("input", actualizarDelimitadores);
+        delimMax.addEventListener("input", actualizarDelimitadores);
       }
       if (ui.chkIncendios) {
         ui.chkIncendios.addEventListener("change", (evento) =>
@@ -835,7 +894,11 @@
       });
 
       // Oculta el tooltip al desplazar el mapa.
-      mapa.on("movestart", ocultarTooltip);
+      mapa.on("movestart", () => {
+        mapa.getCanvas().style.cursor = "";
+        hoverId = null;
+        ocultarTooltip();
+      });
     } catch (error) {
       console.error(error);
       Estado.mensaje(`Error: ${error.message}`, "error");
@@ -853,6 +916,8 @@
   let grafImpactoChart = null;
   let grafDanoChart = null;
   let metricaTipos = "eventos";
+  let rangoPanel = null;
+  let temporizadorPanel = null;
 
   // Paleta de las gráficas, derivada de la identidad visual.
   const PALETA_GRAFICAS = [
@@ -910,13 +975,39 @@
    */
   function filtroEfectivo() {
     const filtro = leerFiltros();
-    if (filtro.activo) return filtro;
-    return {
-      a1: periodoFiltros.inicio,
-      a2: periodoFiltros.fin,
-      tipo: "todos",
-      activo: false,
-    };
+    const base = filtro.activo
+      ? filtro
+      : {
+          a1: periodoFiltros.inicio,
+          a2: periodoFiltros.fin,
+          tipo: "todos",
+          activo: false,
+        };
+    if (rangoPanel) {
+      return { ...base, a1: rangoPanel.a1, a2: rangoPanel.a2, activo: true };
+    }
+    return base;
+  }
+
+  /** Mantiene los delimitadores del panel sincronizados con el filtro activo. */
+  function sincronizarDelimitadores(filtro) {
+    const min = document.getElementById("delimitador-anio-min");
+    const max = document.getElementById("delimitador-anio-max");
+    if (!min || !max) return;
+
+    [min, max].forEach((control) => {
+      control.min = periodoFiltros.inicio;
+      control.max = periodoFiltros.fin;
+    });
+    if (document.activeElement !== min) min.value = filtro.a1;
+    if (document.activeElement !== max) max.value = filtro.a2;
+
+    const minValor = document.getElementById("delimitador-min-valor");
+    const maxValor = document.getElementById("delimitador-max-valor");
+    const etiqueta = document.getElementById("delimitador-etiqueta");
+    if (minValor) minValor.textContent = filtro.a1;
+    if (maxValor) maxValor.textContent = filtro.a2;
+    if (etiqueta) etiqueta.textContent = `${filtro.a1} – ${filtro.a2}`;
   }
 
   /* ---------------------- 9.1 Resumen del país ------------------------ */
@@ -1523,6 +1614,7 @@
 
     const info = infoPaisFiltrada(codigo);
     const filtro = info.filtro;
+    sincronizarDelimitadores(filtro);
     const socio = (datosSocio && datosSocio.paises[codigo]) || {};
     const rankings = calcularRankings();
     const calidad = calidadPais(codigo, filtro);

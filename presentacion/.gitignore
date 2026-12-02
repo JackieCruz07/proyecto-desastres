@@ -1,0 +1,14 @@
+*.aux
+*.log
+*.nav
+*.out
+*.snm
+*.toc
+*.synctex.gz
+out/*.aux
+out/*.log
+out/*.nav
+out/*.out
+out/*.snm
+out/*.toc
+out/*.synctex.gz

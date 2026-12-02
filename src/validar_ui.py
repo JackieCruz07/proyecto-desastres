@@ -181,6 +181,7 @@ def main() -> int:
     app_texto = leer(APP_JS)
     shell_texto = leer(SHELL_JS)
     prediccion_texto = leer(PREDICCION_JS)
+    modelo_texto = leer(MODELO)
     js_texto = "\n".join(leer(ruta) for ruta in sorted((RAIZ / "app" / "js").glob("*.js")))
 
     sopa = BeautifulSoup(html_texto, "html.parser")
@@ -467,6 +468,7 @@ def main() -> int:
         "pred-pais",
         "pred-tipo",
         "pred-mes",
+        "pred-anio",
         "pred-subtipo",
         "pred-magnitud",
         "pred-escala",
@@ -499,6 +501,33 @@ def main() -> int:
         re.search(r"atlas:pestana", prediccion_texto) is not None
         and "cargarModelo" in prediccion_texto,
         "prediccion.js escucha atlas:pestana y carga el modelo bajo demanda",
+    )
+
+    agregar(
+        "Predicción",
+        "Proyección por año",
+        "proyectarPais" in prediccion_texto
+        and "crecimiento_poblacion" in modelo_texto
+        and "crecimiento_pib_pc" in modelo_texto,
+        "la población y el PIB per cápita se proyectan hasta el año elegido",
+    )
+
+    agregar(
+        "Panel país",
+        "Delimitadores de las gráficas",
+        "delimitador-anio-min" in conjunto_ids
+        and "delimitador-anio-max" in conjunto_ids
+        and "sincronizarDelimitadores" in app_texto,
+        "rango de años dentro del panel sin salir de él",
+    )
+
+    agregar(
+        "México",
+        "Gráficas por estado",
+        "renderGraficasEstado" in js_texto
+        and "mex-graf-evolucion" in js_texto
+        and "mex-tipos-metrica" in js_texto,
+        "evolución, impacto, daño y tipos por estado",
     )
 
     if not MODELO.exists():

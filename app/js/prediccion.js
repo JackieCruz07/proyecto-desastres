@@ -189,6 +189,20 @@
       selectMes.value = String(new Date().getMonth() + 1);
     }
 
+    const selectAnio = $("pred-anio");
+    if (selectAnio) {
+      selectAnio.innerHTML = "";
+      const base = Number(paquete.proyeccion?.anio_base) || 2025;
+      const horizonte = Number(paquete.proyeccion?.horizonte_maximo) || 10;
+      const actual = new Date().getFullYear();
+      const inicio = Math.max(actual, base);
+      const maximo = Math.max(inicio, base + horizonte);
+      for (let anio = inicio; anio <= maximo; anio += 1) {
+        agregarOpcion(selectAnio, anio, String(anio));
+      }
+      selectAnio.value = String(inicio);
+    }
+
     const selectEscala = $("pred-escala");
     if (selectEscala) {
       selectEscala.innerHTML = "";
@@ -256,10 +270,59 @@
     entrada.placeholder = configuracion.ejemplo;
   }
 
+  /**
+   * Proyecta la población y el PIB per cápita de un país hasta el año elegido.
+   *
+   * Los modelos no usan el año como variable. Para estimar un escenario
+   * futuro se parte de los valores de 2025 y se aplican las tasas anuales
+   * compuestas calculadas con la serie 2000–2025 del WDI. Así el año cambia
+   * el contexto socioeconómico que sí alimenta a la red y a XGBoost.
+   */
+  function proyectarPais(pais, anio) {
+    if (!pais) return pais;
+    const proyeccion = estado.paquete?.proyeccion || {};
+    const base = Number(proyeccion.anio_base) || 2025;
+    const horizonte = Number(proyeccion.horizonte_maximo) || 10;
+    const objetivo = Number.isFinite(anio) ? anio : base;
+    const anios = limitar(objetivo - base, 0, horizonte);
+
+    const tasaPoblacion = limitar(
+      Number(pais.crecimiento_poblacion) || 0,
+      -0.05,
+      0.08
+    );
+    const tasaPib = limitar(
+      Number(pais.crecimiento_pib_pc) || 0,
+      -0.15,
+      0.2
+    );
+
+    const factorPoblacion = Math.pow(1 + tasaPoblacion, anios);
+    const factorPib = Math.pow(1 + tasaPib, anios);
+
+    return {
+      ...pais,
+      anio: objetivo,
+      poblacion: (Number.isFinite(pais.poblacion) ? pais.poblacion : estado.mediana.poblacion) * factorPoblacion,
+      pib_pc_mxn: (Number.isFinite(pais.pib_pc_mxn) ? pais.pib_pc_mxn : estado.mediana.pib) * factorPib,
+      factor_poblacion: factorPoblacion,
+      factor_pib_pc: factorPib,
+    };
+  }
+
+  function anioSeleccionado() {
+    const valor = Number($("pred-anio")?.value);
+    return Number.isFinite(valor) && valor > 0
+      ? valor
+      : new Date().getFullYear();
+  }
+
   function actualizarContextoPais() {
-    const pais = estado.paises.get($("pred-pais")?.value);
+    const paisBase = estado.paises.get($("pred-pais")?.value);
     const caja = $("pred-contexto");
-    if (!caja || !pais) return;
+    if (!caja || !paisBase) return;
+    const anio = anioSeleccionado();
+    const pais = proyectarPais(paisBase, anio);
     const partes = [
       pais.nombre || pais.iso,
       traducirRegion(pais.region) || "Sin región",
@@ -268,7 +331,11 @@
     ];
     if (pais.pib_faltante) partes.push("PIB estimado con la mediana regional");
     if (!pais.eventos) partes.push("sin eventos históricos: estimación menos confiable");
-    caja.textContent = partes.join(" · ");
+    const proyeccion =
+      anio > (Number(estado.paquete?.proyeccion?.anio_base) || 2025)
+        ? ` · proyección ${anio}`
+        : "";
+    caja.textContent = partes.join(" · ") + proyeccion;
   }
 
   /* ------------------------------------------------------------------ *
@@ -645,8 +712,11 @@
       return;
     }
 
+    const anio = anioSeleccionado();
+    const paisProyectado = proyectarPais(pais, anio);
+
     const escenario = construirEscenario(
-      pais,
+      paisProyectado,
       tipo,
       subtipo,
       mes,
@@ -681,7 +751,8 @@
     const nivel = nivelRiesgo(clasificacion.promedio);
 
     estado.ultimo = {
-      pais,
+      pais: paisProyectado,
+      anio,
       tipo,
       subtipo,
       mes,
@@ -695,7 +766,8 @@
     };
 
     renderResultado({
-      pais,
+      pais: paisProyectado,
+      anio,
       tipo,
       subtipo,
       mes,
@@ -748,10 +820,21 @@
       `${tipoEspanol}${subtipoEspanol ? ` — ${subtipoEspanol}` : ""}`,
       `en ${datos.pais.nombre || datos.pais.iso}`,
       mesTexto ? `durante ${mesTexto}` : "sin mes especificado",
+      datos.anio ? `proyección ${datos.anio}` : "",
       datos.magnitud != null ? `con magnitud ${datos.magnitud}` : "",
     ]
       .filter(Boolean)
       .join(", ");
+
+    const anioBase = Number(estado.paquete?.proyeccion?.anio_base) || 2025;
+    const notaProyeccion =
+      datos.anio && datos.anio > anioBase
+        ? `<p class="prediccion-nota prediccion-nota--proyeccion">
+            Proyección ${datos.anio}: la población y el PIB per cápita se estiman
+            con la tendencia 2000–2025 del país (WDI). El año no entra al modelo
+            como variable; ajusta el contexto socioeconómico.
+          </p>`
+        : "";
 
     caja.innerHTML = `
       <div class="prediccion-veredicto prediccion-veredicto--${datos.nivel.clase}">
@@ -767,6 +850,7 @@
         Aproximadamente ${probabilidad} de cada 100 eventos con estas
         características serían de alto impacto.
       </p>
+      ${notaProyeccion}
 
       <div class="prediccion-kpis">
         <article class="prediccion-kpi">
@@ -842,6 +926,7 @@
     }
 
     $("pred-pais")?.addEventListener("change", actualizarContextoPais);
+    $("pred-anio")?.addEventListener("change", actualizarContextoPais);
     $("pred-tipo")?.addEventListener("change", () => {
       poblarSubtipos();
       actualizarEscalaPorTipo();

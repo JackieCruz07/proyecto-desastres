@@ -11,12 +11,12 @@
     />
 
     <!-- Tipografías locales: la app funciona sin conexión a internet -->
-    <link rel="stylesheet" href="vendor/fuentes/fuentes.css?v=20261130a" />
+    <link rel="stylesheet" href="vendor/fuentes/fuentes.css?v=20261201a" />
 
     <!-- MapLibre GL JS: globo 3D, elevación y relieve temático -->
-    <link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css?v=20261130a" />
+    <link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css?v=20261201a" />
 
-    <link rel="stylesheet" href="css/estilos.css?v=20261130a" />
+    <link rel="stylesheet" href="css/estilos.css?v=20261201a" />
   </head>
 
   <body>
@@ -517,6 +517,11 @@
                 <span class="campo__etiqueta">Mes del año</span>
                 <select id="pred-mes"></select>
               </label>
+
+              <label class="campo">
+                <span class="campo__etiqueta">Año de la proyección</span>
+                <select id="pred-anio"></select>
+              </label>
             </section>
 
             <section class="bloque">
@@ -629,6 +634,27 @@
             </div>
             <div class="indicadores" id="modal-indicadores"></div>
             <p class="nota" id="nota-indicadores"></p>
+          </section>
+
+          <section class="modal__bloque modal__delimitadores">
+            <div class="modal__bloque-cabecera">
+              <h3 class="modal__titulo">Delimitadores de las gráficas</h3>
+              <span class="sello-fuente" id="delimitador-etiqueta">—</span>
+            </div>
+            <div class="delimitadores">
+              <label class="campo campo--rango">
+                <span class="campo__etiqueta">Desde <strong id="delimitador-min-valor">—</strong></span>
+                <input id="delimitador-anio-min" type="range" min="2000" max="2026" step="1" value="2000" />
+              </label>
+              <label class="campo campo--rango">
+                <span class="campo__etiqueta">Hasta <strong id="delimitador-max-valor">—</strong></span>
+                <input id="delimitador-anio-max" type="range" min="2000" max="2026" step="1" value="2026" />
+              </label>
+            </div>
+            <p class="nota">
+              Mueve los delimitadores para acotar las gráficas sin salir del panel.
+              El tipo de desastre se conserva del filtro global.
+            </p>
           </section>
 
           <div class="modal__grid">
@@ -998,17 +1024,17 @@
       </div>
     </dialog>
 
-    <script src="vendor/chartjs/chart.umd.js?v=20261130a"></script>
-    <script src="vendor/maplibre/maplibre-gl.js?v=20261130a"></script>
-    <script src="js/diccionario_desastres.js?v=20261130a"></script>
-    <script src="js/config.js?v=20261130a"></script>
-    <script src="js/escalas.js?v=20261130a"></script>
-    <script src="js/leyenda.js?v=20261130a"></script>
-    <script src="js/estado.js?v=20261130a"></script>
-    <script src="js/capa_tematica.js?v=20261130a"></script>
-    <script src="js/mexico_estados.js?v=20261130a"></script>
-    <script src="js/app.js?v=20261130a"></script>
-    <script src="js/prediccion.js?v=20261130a"></script>
-    <script src="js/ui_shell.js?v=20261130a"></script>
+    <script src="vendor/chartjs/chart.umd.js?v=20261201a"></script>
+    <script src="vendor/maplibre/maplibre-gl.js?v=20261201a"></script>
+    <script src="js/diccionario_desastres.js?v=20261201a"></script>
+    <script src="js/config.js?v=20261201a"></script>
+    <script src="js/escalas.js?v=20261201a"></script>
+    <script src="js/leyenda.js?v=20261201a"></script>
+    <script src="js/estado.js?v=20261201a"></script>
+    <script src="js/capa_tematica.js?v=20261201a"></script>
+    <script src="js/mexico_estados.js?v=20261201a"></script>
+    <script src="js/app.js?v=20261201a"></script>
+    <script src="js/prediccion.js?v=20261201a"></script>
+    <script src="js/ui_shell.js?v=20261201a"></script>
   </body>
 </html>
