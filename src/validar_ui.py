@@ -553,6 +553,15 @@ def main() -> int:
         "series del USGS y CONAFOR en la ficha estatal",
     )
 
+    agregar(
+        "Fuentes",
+        "Comparación de cobertura EM-DAT / CENAPRED",
+        "cobertura-mexico" in conjunto_ids
+        and "renderCoberturaMexico" in app_texto
+        and "10 o más fallecidos" in app_texto,
+        "el panel del país explica el caso 2008: 3 desastres mayores frente a 239 eventos",
+    )
+
     if not MODELO.exists():
         agregar("Predicción", "Paquete de modelos disponible", False, f"falta {MODELO.relative_to(RAIZ)}")
     else:

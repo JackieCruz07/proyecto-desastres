@@ -1438,6 +1438,81 @@ button {
   background: linear-gradient(180deg, #fffdf8 0%, #ffffff 55%);
 }
 
+/* Comparación de cobertura EM-DAT / CENAPRED para México */
+.cobertura {
+  margin-top: 12px;
+  padding: 11px 12px;
+  border: 1px dashed var(--borde-fuerte);
+  border-radius: 12px;
+  background: #fbf9ff;
+}
+
+.cobertura[hidden] {
+  display: none;
+}
+
+.cobertura__titulo {
+  margin: 0 0 8px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.cobertura__titulo strong {
+  color: var(--purpura);
+}
+
+.cobertura__comparacion {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.cobertura__dato {
+  padding: 8px 10px;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+.cobertura__dato--alto {
+  border-color: rgba(227, 104, 136, 0.38);
+  background: #fff6f2;
+}
+
+.cobertura__dato span {
+  display: block;
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.cobertura__dato strong {
+  display: block;
+  font-size: 19px;
+  line-height: 1.25;
+  color: var(--purpura);
+  font-variant-numeric: tabular-nums;
+}
+
+.cobertura__dato--alto strong {
+  color: #b01e10;
+}
+
+.cobertura__dato small {
+  display: block;
+  font-size: 9px;
+  color: var(--muted);
+}
+
+.cobertura .nota {
+  margin-top: 8px;
+}
+
 /* --------------------- 16. LISTAS DE EVENTOS ------------------------- */
 .lista-eventos {
   list-style: none;

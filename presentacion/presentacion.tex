@@ -209,6 +209,38 @@
   \end{center}
 \end{frame}
 
+% ==================== DIAPOSITIVA 5B: VERIFICACIÓN DE DATOS ====================
+\begin{frame}{Verificación de datos: el caso de 2008 en México}
+  \begin{columns}[t]
+    \begin{column}{0.55\paperwidth}
+      \begin{itemize}
+        \item El mapa global usa \textbf{EM-DAT}, que solo registra \textbf{desastres mayores}.
+        \item Criterios de entrada: \textbf{10 o más fallecidos}, \textbf{100 o más afectados}, declaración de emergencia o solicitud de ayuda internacional.
+        \item Por eso 2008 muestra \textbf{3 eventos} en el panel global: son los que superaron ese umbral, no todos los que ocurrieron.
+        \item \textbf{CENAPRED} documenta \textbf{239 eventos} en México ese mismo año.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.42\paperwidth}
+      \begin{center}
+        \colorbox{colorbutter!25}{
+          \begin{minipage}{0.9\columnwidth}
+            \centering
+            \textbf{2008 en México}\\[6pt]
+            EM-DAT: \textbf{3} desastres mayores\\
+            CENAPRED: \textbf{239} eventos\\[6pt]
+            \small 2000--2024: 165 frente a 4,195
+          \end{minipage}
+        }
+      \end{center}
+    \end{column}
+  \end{columns}
+  \vspace{0.35cm}
+  \begin{exampleblock}{En la aplicación}
+    El panel del país muestra la comparación de cobertura y explica que la diferencia
+    es de criterio y fuente, no de ocurrencia. Así el dato deja de parecer ilógico.
+  \end{exampleblock}
+\end{frame}
+
 % ==================== DIAPOSITIVA 6: PREDECIR COMO FUNCIONA ====================
 \begin{frame}{Pestaña Predecir: cómo funciona}
   \begin{center}
@@ -279,8 +311,8 @@
 % ==================== DIAPOSITIVA 9: DATOS Y FUENTES ====================
 \begin{frame}{Datos y fuentes}
   \begin{itemize}
-    \item \textbf{EM-DAT}~\cite{emdat}: 10,907 eventos mundiales y 69 columnas de variables (2000--2025).
-    \item \textbf{CENAPRED}~\cite{cenapred}: 4,195 desastres en México, desglosados por estado.
+    \item \textbf{EM-DAT}~\cite{emdat}: 10,907 eventos mundiales y 69 columnas de variables (2000--2025). Incluye solo desastres con 10+ fallecidos, 100+ afectados, declaración de emergencia o solicitud de ayuda internacional.
+    \item \textbf{CENAPRED}~\cite{cenapred}: 4,195 desastres en México, desglosados por estado; se usa para verificar la cobertura de EM-DAT.
     \item \textbf{CONAFOR}~\cite{conafor}: incendios forestales en México (50 ha o más).
     \item \textbf{USGS}~\cite{usgs}: 13,293 sismos de magnitud 5.5 o más (2000--2026), con epicentro por país y estado.
     \item \textbf{World Bank WDI}~\cite{wdi}: PIB per cápita y población por país para ajustar el contexto económico.

@@ -11,12 +11,12 @@
     />
 
     <!-- Tipografías locales: la app funciona sin conexión a internet -->
-    <link rel="stylesheet" href="vendor/fuentes/fuentes.css?v=20261202a" />
+    <link rel="stylesheet" href="vendor/fuentes/fuentes.css?v=20261202c" />
 
     <!-- MapLibre GL JS: globo 3D, elevación y relieve temático -->
-    <link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css?v=20261202a" />
+    <link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css?v=20261202c" />
 
-    <link rel="stylesheet" href="css/estilos.css?v=20261202a" />
+    <link rel="stylesheet" href="css/estilos.css?v=20261202c" />
   </head>
 
   <body>
@@ -675,7 +675,10 @@
 
           <div class="modal__grid">
             <section class="modal__bloque modal__bloque--ancho">
-              <h3 class="modal__titulo">Evolución temporal</h3>
+              <div class="modal__bloque-cabecera">
+                <h3 class="modal__titulo">Evolución temporal</h3>
+                <span class="sello-fuente">EM-DAT · desastres mayores</span>
+              </div>
               <div class="grafico-caja">
                 <canvas id="graf-evolucion" height="200"></canvas>
                 <p class="grafico-vacio" id="vacio-evolucion" hidden>
@@ -683,6 +686,26 @@
                 </p>
               </div>
               <p class="nota" id="nota-evolucion">Sin datos.</p>
+
+              <div class="cobertura" id="cobertura-mexico" hidden>
+                <p class="cobertura__titulo">
+                  Verificación con otra fuente ·
+                  <strong id="cobertura-anio">2008</strong>
+                </p>
+                <div class="cobertura__comparacion">
+                  <div class="cobertura__dato">
+                    <span>EM-DAT</span>
+                    <strong id="cobertura-emdat">—</strong>
+                    <small>desastres mayores</small>
+                  </div>
+                  <div class="cobertura__dato cobertura__dato--alto">
+                    <span>CENAPRED</span>
+                    <strong id="cobertura-cenapred">—</strong>
+                    <small>eventos registrados</small>
+                  </div>
+                </div>
+                <p class="nota" id="nota-cobertura"></p>
+              </div>
             </section>
 
             <section class="modal__bloque">
@@ -1056,17 +1079,17 @@
       </div>
     </dialog>
 
-    <script src="vendor/chartjs/chart.umd.js?v=20261202a"></script>
-    <script src="vendor/maplibre/maplibre-gl.js?v=20261202a"></script>
-    <script src="js/diccionario_desastres.js?v=20261202a"></script>
-    <script src="js/config.js?v=20261202a"></script>
-    <script src="js/escalas.js?v=20261202a"></script>
-    <script src="js/leyenda.js?v=20261202a"></script>
-    <script src="js/estado.js?v=20261202a"></script>
-    <script src="js/capa_tematica.js?v=20261202a"></script>
-    <script src="js/mexico_estados.js?v=20261202a"></script>
-    <script src="js/app.js?v=20261202a"></script>
-    <script src="js/prediccion.js?v=20261202a"></script>
-    <script src="js/ui_shell.js?v=20261202a"></script>
+    <script src="vendor/chartjs/chart.umd.js?v=20261202c"></script>
+    <script src="vendor/maplibre/maplibre-gl.js?v=20261202c"></script>
+    <script src="js/diccionario_desastres.js?v=20261202c"></script>
+    <script src="js/config.js?v=20261202c"></script>
+    <script src="js/escalas.js?v=20261202c"></script>
+    <script src="js/leyenda.js?v=20261202c"></script>
+    <script src="js/estado.js?v=20261202c"></script>
+    <script src="js/capa_tematica.js?v=20261202c"></script>
+    <script src="js/mexico_estados.js?v=20261202c"></script>
+    <script src="js/app.js?v=20261202c"></script>
+    <script src="js/prediccion.js?v=20261202c"></script>
+    <script src="js/ui_shell.js?v=20261202c"></script>
   </body>
 </html>

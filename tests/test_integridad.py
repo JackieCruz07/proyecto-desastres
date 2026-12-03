@@ -286,6 +286,40 @@ class TestInterfaz(unittest.TestCase):
         self.assertIn("mex-graf-sismos", mexico)
         self.assertIn("mex-graf-incendios", mexico)
 
+    def test_cobertura_emdat_cenapred(self):
+        """El panel explica por qué EM-DAT muestra pocos eventos en algunos años."""
+        import json
+
+        eventos = json.loads(
+            (RAIZ / "app" / "datos" / "eventos_pais.json").read_text(encoding="utf-8")
+        )["paises"]["MEX"]
+        emdat_2008 = sum(1 for fila in eventos if fila[0] == 2008)
+        self.assertEqual(emdat_2008, 3)
+
+        mexico = json.loads(
+            (RAIZ / "app" / "datos" / "mexico_estados.json").read_text(encoding="utf-8")
+        )
+        self.assertEqual(mexico["nacional_por_anio"]["2008"][0], 239)
+        self.assertGreaterEqual(mexico["total"]["eventos"], 4000)
+
+        emdat_total = sum(1 for fila in eventos if 2000 <= fila[0] <= 2024)
+        cenapred_total = sum(
+            mexico["nacional_por_anio"][str(anio)][0] for anio in range(2000, 2025)
+        )
+        self.assertEqual(emdat_total, 165)
+        self.assertEqual(cenapred_total, 4195)
+
+        html = (RAIZ / "app" / "index.html").read_text(encoding="utf-8")
+        app = (RAIZ / "app" / "js" / "app.js").read_text(encoding="utf-8")
+        config = (RAIZ / "app" / "js" / "config.js").read_text(encoding="utf-8")
+        self.assertIn('id="cobertura-mexico"', html)
+        self.assertIn('id="cobertura-emdat"', html)
+        self.assertIn('id="cobertura-cenapred"', html)
+        self.assertIn("renderCoberturaMexico", app)
+        self.assertIn("10 o más fallecidos", app)
+        self.assertIn("rutaMexicoEstados", config)
+        self.assertIn("datos/mexico_estados.json", config)
+
     def test_prediccion_todo_en_espanol(self):
         """Tipos, subtipos y regiones del formulario se muestran en español."""
         from src.diccionario_desastres import (

@@ -17,6 +17,7 @@ const CONFIG = {
   rutaPuntosIncendios: "datos/incendios_puntos.geojson",
   rutaSismos: "datos/sismos.json",
   rutaPuntosSismos: "datos/sismos.geojson",
+  rutaMexicoEstados: "datos/mexico_estados.json",
   rutaModeloPrediccion: "modelos/modelo_prediccion.json",
 
   /* Estado inicial de la vista 3D.

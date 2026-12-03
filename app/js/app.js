@@ -45,6 +45,7 @@
   let datosSismos = null;
   let sismosListos = false;
   let sismosActivo = false;
+  let datosMexicoEstados = null;
   let paisActual = null;
   let rankingsActuales = null;
 
@@ -69,19 +70,22 @@
 
   /** Carga los archivos del panel por país sin bloquear el mapa si falla uno. */
   async function cargarDatosPanel() {
-    const [socio, eventos, owid, incendios, sismos] = await Promise.allSettled([
-      cargarJSON(CONFIG.rutaSocio),
-      cargarJSON(CONFIG.rutaEventos),
-      cargarJSON(CONFIG.rutaOwid),
-      cargarJSON(CONFIG.rutaIncendios),
-      cargarJSON(CONFIG.rutaSismos),
-    ]);
+    const [socio, eventos, owid, incendios, sismos, mexico] =
+      await Promise.allSettled([
+        cargarJSON(CONFIG.rutaSocio),
+        cargarJSON(CONFIG.rutaEventos),
+        cargarJSON(CONFIG.rutaOwid),
+        cargarJSON(CONFIG.rutaIncendios),
+        cargarJSON(CONFIG.rutaSismos),
+        cargarJSON(CONFIG.rutaMexicoEstados),
+      ]);
 
     if (socio.status === "fulfilled") datosSocio = socio.value;
     if (eventos.status === "fulfilled") datosEventos = eventos.value;
     if (owid.status === "fulfilled") datosOwid = owid.value;
     if (incendios.status === "fulfilled") datosIncendios = incendios.value;
     if (sismos.status === "fulfilled") datosSismos = sismos.value;
+    if (mexico.status === "fulfilled") datosMexicoEstados = mexico.value;
   }
 
   /* ---------------------------------------------------------------------- *
@@ -1633,8 +1637,83 @@
           calidad.promedio,
           0
         )}; un campo no reportado no equivale a cero. ` +
+        "EM-DAT solo incluye desastres que cumplen al menos un criterio: 10 o más fallecidos, " +
+        "100 o más afectados, declaración de emergencia o solicitud de ayuda internacional; " +
+        "los años con pocos eventos reflejan ese umbral, no la ausencia de incidentes. " +
         "Niveles: alta ≥ 65 %, media 40–65 %, baja < 40 %.";
     }
+  }
+
+  /**
+   * Contrasta el conteo anual de EM-DAT con el de CENAPRED para México.
+   * EM-DAT solo registra desastres mayores; CENAPRED documenta todos los
+   * eventos del Atlas Nacional de Riesgos. Así se explica por qué un año
+   * puede mostrar pocos eventos en el mapa global sin ser un año sin daños.
+   */
+  function renderCoberturaMexico(codigo, filtro) {
+    const bloque = document.getElementById("cobertura-mexico");
+    if (!bloque) return;
+
+    const eventos =
+      datosEventos && datosEventos.paises ? datosEventos.paises.MEX : null;
+    const nacional = datosMexicoEstados && datosMexicoEstados.nacional_por_anio;
+    if (codigo !== "MEX" || !eventos || !nacional) {
+      bloque.hidden = true;
+      return;
+    }
+
+    const emdat = new Map();
+    eventos.forEach((fila) => {
+      const anio = fila[0];
+      emdat.set(anio, (emdat.get(anio) || 0) + 1);
+    });
+    const cenapred = new Map();
+    Object.entries(nacional).forEach(([anio, fila]) => {
+      cenapred.set(Number(anio), fila[0]);
+    });
+
+    const desde = Math.max(filtro.a1, 2000);
+    const hasta = Math.min(filtro.a2, 2024);
+    if (desde > hasta) {
+      bloque.hidden = true;
+      return;
+    }
+
+    let mayor = null;
+    let totalEmdat = 0;
+    let totalCenapred = 0;
+    for (let anio = desde; anio <= hasta; anio += 1) {
+      const em = emdat.get(anio) || 0;
+      const ce = cenapred.get(anio) || 0;
+      totalEmdat += em;
+      totalCenapred += ce;
+      const brecha = ce - em;
+      if (!mayor || brecha > mayor.brecha) mayor = { anio, em, ce, brecha };
+    }
+
+    bloque.hidden = false;
+    const setTxt = (id, texto) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = texto;
+    };
+    setTxt("cobertura-anio", mayor.anio);
+    setTxt("cobertura-emdat", formatearNumeroPais(mayor.em));
+    setTxt("cobertura-cenapred", formatearNumeroPais(mayor.ce));
+
+    let nota =
+      `En ${mayor.anio} EM-DAT registra ${formatearNumeroPais(mayor.em)} desastres mayores, ` +
+      `mientras que CENAPRED documenta ${formatearNumeroPais(mayor.ce)} eventos. ` +
+      "La diferencia es de cobertura y criterio, no de ocurrencia. " +
+      (desde === hasta
+        ? `En ${desde}: ${formatearNumeroPais(totalEmdat)} frente a `
+        : `Entre ${desde} y ${hasta}: ${formatearNumeroPais(totalEmdat)} frente a `) +
+      `${formatearNumeroPais(totalCenapred)}. ` +
+      "Fuente: EM-DAT y CENAPRED / Atlas Nacional de Riesgos.";
+    if (filtro.tipo !== "todos") {
+      nota +=
+        " La comparación usa todos los tipos porque cada fuente tiene su propia clasificación.";
+    }
+    setTxt("nota-cobertura", nota);
   }
 
   function kpi(etiqueta, valor, nota, destacado = false) {
@@ -1702,7 +1781,7 @@
         socio.densidad > 0
       ),
       kpiPais(
-        "Eventos",
+        "Eventos EM-DAT",
         formatearNumeroPais(t.eventos),
         t.eventos ? `${t.primer_anio}–${t.ultimo_anio}` : "Sin registros en el periodo",
         true,
@@ -1811,7 +1890,7 @@
           labels: info.por_anio.map((x) => x.anio),
           datasets: [
             {
-              label: "Eventos",
+              label: "Eventos EM-DAT",
               data: info.por_anio.map((x) => x.eventos),
               borderColor: "#4c1d95",
               backgroundColor: "rgba(76, 29, 149, 0.12)",
@@ -1862,9 +1941,15 @@
     setTxt(
       "nota-evolucion",
       info.por_anio.length
-        ? `${info.por_anio.length} años con registros entre ${filtro.a1} y ${filtro.a2}. El eje derecho corresponde a fallecidos.`
+        ? `${
+            info.por_anio.length === 1
+              ? "1 año con registros"
+              : `${info.por_anio.length} años con registros`
+          } entre ${filtro.a1} y ${filtro.a2}. El eje derecho corresponde a fallecidos. ` +
+            "EM-DAT solo incluye desastres mayores: 10 o más fallecidos, 100 o más afectados, declaración de emergencia o solicitud de ayuda internacional."
         : "Sin registros anuales con los filtros actuales."
     );
+    renderCoberturaMexico(codigo, filtro);
 
     // --- impacto humano por año ----------------------------------------
     if (grafImpactoChart) {
