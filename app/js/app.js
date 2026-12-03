@@ -46,6 +46,7 @@
   let sismosListos = false;
   let sismosActivo = false;
   let datosMexicoEstados = null;
+  let anioCobertura = null;
   let paisActual = null;
   let rankingsActuales = null;
 
@@ -185,6 +186,7 @@
   function abrirModalPais(codigo) {
     if (!codigo || !ui.modal) return;
     paisActual = codigo;
+    anioCobertura = null;
     rangoPanel = null;
     if (!ui.modal.open) ui.modal.showModal();
     const cuerpo = ui.modal.querySelector(".modal__cuerpo");
@@ -194,6 +196,7 @@
   }
 
   function cerrarModalPais() {
+    anioCobertura = null;
     rangoPanel = null;
     if (temporizadorPanel) {
       window.clearTimeout(temporizadorPanel);
@@ -1650,7 +1653,7 @@
    * eventos del Atlas Nacional de Riesgos. Así se explica por qué un año
    * puede mostrar pocos eventos en el mapa global sin ser un año sin daños.
    */
-  function renderCoberturaMexico(codigo, filtro) {
+  function renderCoberturaMexico(codigo, filtro, anioSeleccionado = null) {
     const bloque = document.getElementById("cobertura-mexico");
     if (!bloque) return;
 
@@ -1691,18 +1694,33 @@
       if (!mayor || brecha > mayor.brecha) mayor = { anio, em, ce, brecha };
     }
 
+    let seleccion = mayor;
+    const anioValido =
+      anioSeleccionado !== null &&
+      Number.isFinite(anioSeleccionado) &&
+      anioSeleccionado >= desde &&
+      anioSeleccionado <= hasta;
+    if (anioValido) {
+      seleccion = {
+        anio: anioSeleccionado,
+        em: emdat.get(anioSeleccionado) || 0,
+        ce: cenapred.get(anioSeleccionado) || 0,
+      };
+    }
+    anioCobertura = seleccion.anio;
+
     bloque.hidden = false;
     const setTxt = (id, texto) => {
       const el = document.getElementById(id);
       if (el) el.textContent = texto;
     };
-    setTxt("cobertura-anio", mayor.anio);
-    setTxt("cobertura-emdat", formatearNumeroPais(mayor.em));
-    setTxt("cobertura-cenapred", formatearNumeroPais(mayor.ce));
+    setTxt("cobertura-anio", seleccion.anio);
+    setTxt("cobertura-emdat", formatearNumeroPais(seleccion.em));
+    setTxt("cobertura-cenapred", formatearNumeroPais(seleccion.ce));
 
     let nota =
-      `En ${mayor.anio} EM-DAT registra ${formatearNumeroPais(mayor.em)} desastres mayores, ` +
-      `mientras que CENAPRED documenta ${formatearNumeroPais(mayor.ce)} eventos. ` +
+      `En ${seleccion.anio} EM-DAT registra ${formatearNumeroPais(seleccion.em)} desastres mayores, ` +
+      `mientras que CENAPRED documenta ${formatearNumeroPais(seleccion.ce)} eventos. ` +
       "La diferencia es de cobertura y criterio, no de ocurrencia. " +
       (desde === hasta
         ? `En ${desde}: ${formatearNumeroPais(totalEmdat)} frente a `
@@ -1714,6 +1732,7 @@
         " La comparación usa todos los tipos porque cada fuente tiene su propia clasificación.";
     }
     setTxt("nota-cobertura", nota);
+    if (grafEvolucionChart) grafEvolucionChart.update("none");
   }
 
   function kpi(etiqueta, valor, nota, destacado = false) {
@@ -1896,7 +1915,14 @@
               backgroundColor: "rgba(76, 29, 149, 0.12)",
               fill: true,
               tension: 0.3,
-              pointRadius: 0,
+              pointRadius: (contexto) =>
+                info.por_anio[contexto.dataIndex] &&
+                info.por_anio[contexto.dataIndex].anio === anioCobertura
+                  ? 4
+                  : 0,
+              pointBackgroundColor: "#4c1d95",
+              pointBorderColor: "#ffffff",
+              pointBorderWidth: 1.5,
               borderWidth: 2.2,
               yAxisID: "y",
             },
@@ -1917,6 +1943,12 @@
           responsive: true,
           maintainAspectRatio: false,
           interaction: { mode: "index", intersect: false },
+          onClick: (_evento, elementos) => {
+            if (!elementos || !elementos.length) return;
+            const fila = info.por_anio[elementos[0].index];
+            if (!fila) return;
+            renderCoberturaMexico(codigo, filtro, fila.anio);
+          },
           plugins: {
             legend: { labels: { boxWidth: 10, font: { size: 10 }, color: "#3c3358" } },
           },
@@ -1949,7 +1981,7 @@
             "EM-DAT solo incluye desastres mayores: 10 o más fallecidos, 100 o más afectados, declaración de emergencia o solicitud de ayuda internacional."
         : "Sin registros anuales con los filtros actuales."
     );
-    renderCoberturaMexico(codigo, filtro);
+    renderCoberturaMexico(codigo, filtro, anioCobertura);
 
     // --- impacto humano por año ----------------------------------------
     if (grafImpactoChart) {

@@ -558,8 +558,9 @@ def main() -> int:
         "Comparación de cobertura EM-DAT / CENAPRED",
         "cobertura-mexico" in conjunto_ids
         and "renderCoberturaMexico" in app_texto
+        and "anioCobertura" in app_texto
         and "10 o más fallecidos" in app_texto,
-        "el panel del país explica el caso 2008: 3 desastres mayores frente a 239 eventos",
+        "el panel del país explica el caso 2008 y actualiza la comparación al hacer clic en un año",
     )
 
     if not MODELO.exists():

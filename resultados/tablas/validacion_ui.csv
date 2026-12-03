@@ -32,7 +32,7 @@ Panel país,Delimitadores de las gráficas,OK,informativo,rango de años dentro 
 México,Gráficas por estado,OK,informativo,"evolución, impacto, daño y tipos por estado"
 Fuentes,Catálogo sísmico del USGS,OK,informativo,"13,293 sismos M≥5.5 · 2000–2026"
 Fuentes,Gráficas de sismos e incendios por estado,OK,informativo,series del USGS y CONAFOR en la ficha estatal
-Fuentes,Comparación de cobertura EM-DAT / CENAPRED,OK,informativo,el panel del país explica el caso 2008: 3 desastres mayores frente a 239 eventos
+Fuentes,Comparación de cobertura EM-DAT / CENAPRED,OK,informativo,el panel del país explica el caso 2008 y actualiza la comparación al hacer clic en un año
 Predicción,Esquema exportado completo,OK,informativo,268 columnas one-hot para XGBoost
 Predicción,Catálogo de países,OK,informativo,170 territorios con México incluido
 Predicción,Sin variables de fuga de información,OK,informativo,solo variables conocidas al inicio del evento
