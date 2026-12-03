@@ -23,6 +23,7 @@
     valorAltura: document.getElementById("valor-altura"),
     chkSinDatos: document.getElementById("chk-sin-datos"),
     chkIncendios: document.getElementById("chk-incendios"),
+    chkSismos: document.getElementById("chk-sismos"),
     ficha: document.getElementById("ficha"),
     btnGlobo: document.getElementById("btn-globo"),
     btnPlano: document.getElementById("btn-plano"),
@@ -41,6 +42,9 @@
   let datosOwid = null;
   let datosIncendios = null;
   let incendiosListos = false;
+  let datosSismos = null;
+  let sismosListos = false;
+  let sismosActivo = false;
   let paisActual = null;
   let rankingsActuales = null;
 
@@ -56,7 +60,7 @@
    * 2. Carga de datos                                                      *
    * ---------------------------------------------------------------------- */
   async function cargarJSON(ruta) {
-    const respuesta = await fetch(ruta);
+    const respuesta = await fetch(ruta, { cache: "no-store" });
     if (!respuesta.ok) {
       throw new Error(`No se pudo cargar ${ruta} (${respuesta.status})`);
     }
@@ -65,17 +69,19 @@
 
   /** Carga los archivos del panel por país sin bloquear el mapa si falla uno. */
   async function cargarDatosPanel() {
-    const [socio, eventos, owid, incendios] = await Promise.allSettled([
+    const [socio, eventos, owid, incendios, sismos] = await Promise.allSettled([
       cargarJSON(CONFIG.rutaSocio),
       cargarJSON(CONFIG.rutaEventos),
       cargarJSON(CONFIG.rutaOwid),
       cargarJSON(CONFIG.rutaIncendios),
+      cargarJSON(CONFIG.rutaSismos),
     ]);
 
     if (socio.status === "fulfilled") datosSocio = socio.value;
     if (eventos.status === "fulfilled") datosEventos = eventos.value;
     if (owid.status === "fulfilled") datosOwid = owid.value;
     if (incendios.status === "fulfilled") datosIncendios = incendios.value;
+    if (sismos.status === "fulfilled") datosSismos = sismos.value;
   }
 
   /* ---------------------------------------------------------------------- *
@@ -266,6 +272,35 @@
   function conectarInteraccion() {
     const capaInteractiva = "relleno-coloreado";
 
+    /**
+     * En la proyección globo, `queryRenderedFeatures` puede devolver
+     * territorios de la cara oculta cuando el cursor está fuera del disco.
+     * Estas dos comprobaciones descartan esos falsos positivos: primero se
+     * verifica que el punto toque la superficie del globo y después que la
+     * coordenada geográfica no esté oculta.
+     */
+    function puntoVisibleEnGlobo(punto) {
+      const transformacion = mapa.transform;
+      if (
+        mapa.getProjection &&
+        mapa.getProjection().type === "globe" &&
+        typeof transformacion.isPointOnMapSurface === "function" &&
+        !transformacion.isPointOnMapSurface(punto)
+      ) {
+        return false;
+      }
+      if (typeof transformacion.isLocationOccluded === "function") {
+        try {
+          if (transformacion.isLocationOccluded(mapa.unproject(punto))) {
+            return false;
+          }
+        } catch (error) {
+          // Si la versión de MapLibre no expone la comprobación, se ignora.
+        }
+      }
+      return true;
+    }
+
     const limpiarHover = () => {
       mapa.getCanvas().style.cursor = "";
       hoverId = null;
@@ -275,6 +310,11 @@
     // Se consulta el mapa completo (no solo la capa) para ocultar el
     // tooltip en cuanto el cursor sale de un país, incluso en el globo 3D.
     mapa.on("mousemove", (e) => {
+      if (!puntoVisibleEnGlobo(e.point)) {
+        if (hoverId !== null) limpiarHover();
+        return;
+      }
+
       const capas = mapa.queryRenderedFeatures(e.point, {
         layers: [capaInteractiva],
       });
@@ -298,6 +338,7 @@
     mapa.getContainer().addEventListener("mouseleave", limpiarHover);
 
     mapa.on("click", capaInteractiva, (e) => {
+      if (!puntoVisibleEnGlobo(e.point)) return;
       if (!e.features || !e.features.length) return;
       const props = e.features[0].properties || {};
       const codigo = props.codigo || props.iso_a3 || props.ISO_A3 || props.adm0_a3 || props.iso3 || props.ISO3 || props.sov_a3;
@@ -309,16 +350,18 @@
     });
 
     mapa.on("dblclick", capaInteractiva, (e) => {
+      if (!puntoVisibleEnGlobo(e.point)) return;
       if (!e.features || !e.features.length) return;
       const props = e.features[0].properties || {};
       if (props.codigo) abrirModalPais(props.codigo);
     });
 
     mapa.on("click", (e) => {
-      // Clic en el océano: limpia la selección.
-      const capas = mapa.getLayer(capaInteractiva)
-        ? mapa.queryRenderedFeatures(e.point, { layers: [capaInteractiva] })
-        : [];
+      // Clic en el océano o fuera del globo: limpia la selección.
+      const capas =
+        puntoVisibleEnGlobo(e.point) && mapa.getLayer(capaInteractiva)
+          ? mapa.queryRenderedFeatures(e.point, { layers: [capaInteractiva] })
+          : [];
       if (!capas.length) {
         CapaTematica.setSeleccionado(null);
         fichaInicial();
@@ -613,6 +656,7 @@
       CapaTematica.quitarFiltro();
       actualizarTarjetas();
       aplicarFiltroIncendios();
+      aplicarFiltroSismos();
       if (nota) {
         nota.textContent = filtro.activo
           ? "Mostrando todos los desastres del periodo completo."
@@ -661,6 +705,7 @@
     CapaTematica.setFiltro(valores, calcularEstadisticos(valores));
     actualizarTarjetas();
     aplicarFiltroIncendios();
+    aplicarFiltroSismos();
 
     if (nota) {
       const tipoTexto =
@@ -808,6 +853,11 @@
           alternarIncendios(evento.target.checked)
         );
       }
+      if (ui.chkSismos) {
+        ui.chkSismos.addEventListener("change", (evento) =>
+          alternarSismos(evento.target.checked)
+        );
+      }
 
       const minEl = document.getElementById("filtro-anio-min");
       const maxEl = document.getElementById("filtro-anio-max");
@@ -915,6 +965,7 @@
   let grafTiposChart = null;
   let grafImpactoChart = null;
   let grafDanoChart = null;
+  let grafSismosPaisChart = null;
   let metricaTipos = "eventos";
   let rangoPanel = null;
   let temporizadorPanel = null;
@@ -2053,6 +2104,9 @@
     pintarEventos(document.getElementById("lista-victimas"), eventos, "victimas");
     pintarEventos(document.getElementById("lista-dano"), eventos, "dano");
 
+    // --- bloque sísmico (USGS) ------------------------------------------
+    renderBloqueSismos(codigo, filtro);
+
     // --- bloque de México ----------------------------------------------
     renderBloqueMexico(codigo, filtro);
 
@@ -2217,6 +2271,97 @@
   }
 
   /** Sincroniza la ficha lateral y, si está abierta, la ventana de detalle. */
+  /* ------------------- 9.7b Bloque sísmico del país ------------------- */
+
+  /**
+   * Muestra la actividad sísmica del país según el USGS. Es una fuente
+   * independiente: aporta conteo de eventos, no impacto humano ni económico.
+   */
+  function renderBloqueSismos(codigo, filtro) {
+    const bloque = document.getElementById("bloque-sismos");
+    if (!bloque) return;
+
+    if (grafSismosPaisChart) {
+      grafSismosPaisChart.destroy();
+      grafSismosPaisChart = null;
+    }
+
+    const pais =
+      datosSismos && datosSismos.por_pais ? datosSismos.por_pais[codigo] : null;
+    if (!pais || !pais.total) {
+      bloque.hidden = true;
+      return;
+    }
+
+    const serie = pais.por_anio.filter(
+      ([anio]) => anio >= filtro.a1 && anio <= filtro.a2
+    );
+    const total = serie.reduce((suma, fila) => suma + fila[1], 0);
+    if (!total) {
+      bloque.hidden = true;
+      return;
+    }
+
+    const m6 = serie.reduce((suma, fila) => suma + fila[2], 0);
+    const maxima = serie.reduce((maximo, fila) => Math.max(maximo, fila[3]), 0);
+    bloque.hidden = false;
+
+    const setTxt = (id, texto) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = texto;
+    };
+    setTxt("sismos-total", formatearNumeroPais(total));
+    setTxt("sismos-m6", formatearNumeroPais(m6));
+    setTxt("sismos-max", maxima.toFixed(1));
+    setTxt(
+      "nota-sismos-pais",
+      `USGS · ${serie.length} ${serie.length === 1 ? "año" : "años"} con sismos M≥5.5 entre ${filtro.a1} y ${filtro.a2}. ` +
+        "El catálogo no reporta fallecidos, afectados ni daños, así que no se suma a los indicadores de impacto."
+    );
+
+    const ctx = document.getElementById("graf-sismos");
+    if (ctx && window.Chart) {
+      grafSismosPaisChart = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: serie.map((fila) => fila[0]),
+          datasets: [
+            {
+              label: "Sismos M≥5.5",
+              data: serie.map((fila) => fila[1]),
+              backgroundColor: "#6698cc",
+              borderRadius: 4,
+              maxBarThickness: 20,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (contexto) => `${contexto.raw} sismos registrados`,
+              },
+            },
+          },
+          scales: {
+            x: {
+              ticks: { font: { size: 10 }, color: "#7a7191" },
+              grid: { display: false },
+            },
+            y: {
+              ticks: { font: { size: 10 }, color: "#3f6fa8" },
+              grid: { color: "rgba(102, 152, 204, 0.15)" },
+              beginAtZero: true,
+            },
+          },
+        },
+      });
+    }
+  }
+
   function actualizarPanelPais(codigo) {
     codigoSeleccionado = codigo || null;
 
@@ -2302,6 +2447,91 @@
       "all",
       [">=", ["get", "a"], desde],
       ["<=", ["get", "a"], hasta],
+    ]);
+  }
+
+  /* ------------------- 9.9 Capa sísmica del USGS ---------------------- */
+
+  async function alternarSismos(activo) {
+    const nota = document.getElementById("nota-sismos");
+    sismosActivo = Boolean(activo);
+
+    if (!activo) {
+      if (mapa.getLayer("sismos-capa")) {
+        mapa.setLayoutProperty("sismos-capa", "visibility", "none");
+      }
+      if (nota) nota.textContent = "Capa sísmica desactivada.";
+      return;
+    }
+
+    try {
+      if (!sismosListos) {
+        const datos = await cargarJSON(CONFIG.rutaPuntosSismos);
+        mapa.addSource("sismos", { type: "geojson", data: datos });
+        mapa.addLayer({
+          id: "sismos-capa",
+          type: "circle",
+          source: "sismos",
+          paint: {
+            "circle-radius": [
+              "interpolate",
+              ["linear"],
+              ["get", "mag"],
+              5.5, 2.4,
+              6, 3.2,
+              7, 5.4,
+              8, 8,
+              9, 10.5,
+            ],
+            "circle-color": [
+              "interpolate",
+              ["linear"],
+              ["get", "mag"],
+              5.5, "#c3ddf7",
+              6, "#8fbfe8",
+              7, "#6698cc",
+              8, "#3f6fa8",
+              9, "#1f3f6b",
+            ],
+            "circle-opacity": 0.72,
+            "circle-stroke-width": 0.6,
+            "circle-stroke-color": "rgba(255, 255, 255, 0.6)",
+          },
+        });
+        sismosListos = true;
+      } else {
+        mapa.setLayoutProperty("sismos-capa", "visibility", "visible");
+      }
+
+      aplicarFiltroSismos();
+
+      if (nota) {
+        nota.textContent = datosSismos
+          ? `${formatearNumeroPais(datosSismos.meta.n_eventos)} sismos M≥5.5 registrados por el USGS (2000–2026). El tamaño y el color indican la magnitud.`
+          : "Sismos de magnitud 5.5 o superior (USGS).";
+      }
+    } catch (error) {
+      console.error(error);
+      if (nota) nota.textContent = "No se pudo cargar la capa sísmica.";
+    }
+  }
+
+  function aplicarFiltroSismos() {
+    if (!sismosListos) return;
+    // La capa sigue el filtro global de años. Si el usuario elige un tipo
+    // que no es sismo, se oculta para no mezclar catálogos.
+    const filtro = leerFiltros();
+    const tipoCompatible =
+      filtro.tipo === "todos" || filtro.tipo === "Earthquake";
+    mapa.setLayoutProperty(
+      "sismos-capa",
+      "visibility",
+      sismosActivo && tipoCompatible ? "visible" : "none"
+    );
+    mapa.setFilter("sismos-capa", [
+      "all",
+      [">=", ["get", "anio"], filtro.a1],
+      ["<=", ["get", "anio"], filtro.a2],
     ]);
   }
 

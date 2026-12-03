@@ -530,6 +530,29 @@ def main() -> int:
         "evolución, impacto, daño y tipos por estado",
     )
 
+    resumen_sismos = RAIZ / "app" / "datos" / "sismos.json"
+    puntos_sismos = RAIZ / "app" / "datos" / "sismos.geojson"
+    try:
+        sismos = json.loads(resumen_sismos.read_text(encoding="utf-8"))
+    except (FileNotFoundError, json.JSONDecodeError):
+        sismos = {}
+    agregar(
+        "Fuentes",
+        "Catálogo sísmico del USGS",
+        bool(sismos)
+        and sismos.get("meta", {}).get("n_eventos", 0) >= 10000
+        and puntos_sismos.exists()
+        and "chk-sismos" in conjunto_ids,
+        f"{sismos.get('meta', {}).get('n_eventos', 0):,} sismos M≥5.5 · 2000–2026",
+    )
+
+    agregar(
+        "Fuentes",
+        "Gráficas de sismos e incendios por estado",
+        "datosSismosEstado" in js_texto and "datosIncendiosEstado" in js_texto,
+        "series del USGS y CONAFOR en la ficha estatal",
+    )
+
     if not MODELO.exists():
         agregar("Predicción", "Paquete de modelos disponible", False, f"falta {MODELO.relative_to(RAIZ)}")
     else:

@@ -137,7 +137,7 @@
             \textbf{Ámbito}\\
             Mundial + México (32 estados)\\[4pt]
             \textbf{Fuentes}\\
-            EM-DAT $\cdot$ CENAPRED $\cdot$ CONAFOR $\cdot$ WDI\\[4pt]
+            EM-DAT $\cdot$ CENAPRED $\cdot$ CONAFOR $\cdot$ USGS $\cdot$ WDI\\[4pt]
             \textbf{IA}\\
             Red neuronal + XGBoost (local)
           \end{minipage}
@@ -195,7 +195,7 @@
     \item Variables: daños (MXN), defunciones, afectados, eventos y viviendas dañadas.
     \item \textbf{Gráficas por estado:} evolución temporal, impacto humano, daño económico y distribución por tipo, con los mismos filtros del mapa.
     \item \textbf{Cuatro desastres destacados} con fichas verificadas que abren su estado en el mapa.
-    \item Incendios forestales de CONAFOR en capa separada para no duplicar información.
+    \item Incendios de CONAFOR y sismos del USGS en capas y gráficas propias, sin duplicar los indicadores de impacto.
   \end{itemize}
   \vspace{0.4cm}
   \begin{center}
@@ -282,6 +282,7 @@
     \item \textbf{EM-DAT}~\cite{emdat}: 10,907 eventos mundiales y 69 columnas de variables (2000--2025).
     \item \textbf{CENAPRED}~\cite{cenapred}: 4,195 desastres en México, desglosados por estado.
     \item \textbf{CONAFOR}~\cite{conafor}: incendios forestales en México (50 ha o más).
+    \item \textbf{USGS}~\cite{usgs}: 13,293 sismos de magnitud 5.5 o más (2000--2026), con epicentro por país y estado.
     \item \textbf{World Bank WDI}~\cite{wdi}: PIB per cápita y población por país para ajustar el contexto económico.
     \item Todos los datos fueron validados, limpios y documentados en notebooks ejecutables.
   \end{itemize}
@@ -310,6 +311,11 @@
     Comisión Nacional Forestal (CONAFOR).
     \emph{Incendios forestales en México}.
     Gobierno de México. Disponible en: \url{https://www.gob.mx/conafor}
+
+    \bibitem{usgs}
+    United States Geological Survey (USGS).
+    \emph{ANSS Comprehensive Earthquake Catalog (ComCat)}.
+    Disponible en: \url{https://earthquake.usgs.gov/earthquakes/search/}
 
     \bibitem{wdi}
     The World Bank.

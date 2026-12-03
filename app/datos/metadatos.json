@@ -1,164 +1,185 @@
 {
-  "generado": "2026-10-28 14:05",
-  "fuente": "EM-DAT (CRED/Université de Louvain) integrado con World Development Indicators — archivo: EMDAT_integrado_WDI_validado.csv",
-  "cartografia": "Natural Earth 110m Admin 0 Countries",
-  "moneda": {
-    "codigo": "MXN",
-    "nombre": "Peso mexicano",
-    "tipo_cambio_usd": 20.8,
-    "nota": "Los montos del dataset se convirtieron de USD a MXN con un tipo de cambio fijo de 1 USD = 20.8 MXN."
+ "generado": "2026-10-28 14:05",
+ "fuente": "EM-DAT (CRED/Université de Louvain) integrado con World Development Indicators — archivo: EMDAT_integrado_WDI_validado.csv",
+ "cartografia": "Natural Earth 110m Admin 0 Countries",
+ "moneda": {
+  "codigo": "MXN",
+  "nombre": "Peso mexicano",
+  "tipo_cambio_usd": 20.8,
+  "nota": "Los montos del dataset se convirtieron de USD a MXN con un tipo de cambio fijo de 1 USD = 20.8 MXN."
+ },
+ "n_eventos": 10907,
+ "n_territorios": 175,
+ "periodo": {
+  "inicio": 2000,
+  "fin": 2026
+ },
+ "variables": {
+  "eventos": {
+   "etiqueta": "Número de desastres",
+   "descripcion": "Total de eventos EM-DAT registrados por territorio.",
+   "unidad": "eventos",
+   "formato": "entero",
+   "escala_sugerida": "lineal",
+   "categoria": "recuento",
+   "estadisticos": {
+    "n": 168,
+    "min": 1.0,
+    "p50": 36.5,
+    "p75": 73.25,
+    "p90": 128.60000000000002,
+    "p95": 173.65,
+    "p99": 509.9200000000028,
+    "max": 675.0,
+    "media": 63.25595238095238
+   }
   },
-  "n_eventos": 10907,
-  "n_territorios": 175,
-  "periodo": {
-    "inicio": 2000,
-    "fin": 2026
+  "fallecidos": {
+   "etiqueta": "Fallecidos totales",
+   "descripcion": "Suma de víctimas mortales registradas (Total Deaths).",
+   "unidad": "personas",
+   "formato": "entero",
+   "escala_sugerida": "log",
+   "categoria": "impacto humano",
+   "estadisticos": {
+    "n": 168,
+    "min": 0.0,
+    "p50": 1125.5,
+    "p75": 4930.25,
+    "p90": 22281.80000000003,
+    "p95": 51691.60000000005,
+    "p99": 160154.2600000006,
+    "max": 240575.0,
+    "media": 10334.375
+   }
   },
-  "variables": {
-    "eventos": {
-      "etiqueta": "Número de desastres",
-      "descripcion": "Total de eventos EM-DAT registrados por territorio.",
-      "unidad": "eventos",
-      "formato": "entero",
-      "escala_sugerida": "lineal",
-      "categoria": "recuento",
-      "estadisticos": {
-        "n": 168,
-        "min": 1.0,
-        "p50": 36.5,
-        "p75": 73.25,
-        "p90": 128.60000000000002,
-        "p95": 173.65,
-        "p99": 509.9200000000028,
-        "max": 675.0,
-        "media": 63.25595238095238
-      }
-    },
-    "fallecidos": {
-      "etiqueta": "Fallecidos totales",
-      "descripcion": "Suma de víctimas mortales registradas (Total Deaths).",
-      "unidad": "personas",
-      "formato": "entero",
-      "escala_sugerida": "log",
-      "categoria": "impacto humano",
-      "estadisticos": {
-        "n": 168,
-        "min": 0.0,
-        "p50": 1125.5,
-        "p75": 4930.25,
-        "p90": 22281.80000000003,
-        "p95": 51691.60000000005,
-        "p99": 160154.2600000006,
-        "max": 240575.0,
-        "media": 10334.375
-      }
-    },
-    "afectados": {
-      "etiqueta": "Personas afectadas",
-      "descripcion": "Suma de población afectada (Total Affected).",
-      "unidad": "personas",
-      "formato": "entero",
-      "escala_sugerida": "log",
-      "categoria": "impacto humano",
-      "estadisticos": {
-        "n": 168,
-        "min": 0.0,
-        "p50": 1704829.0,
-        "p75": 11784952.0,
-        "p90": 33501639.50000002,
-        "p95": 55709650.40000005,
-        "p99": 552138640.4000111,
-        "max": 1771309413.0,
-        "media": 29164607.023809522
-      }
-    },
-    "dano_ajustado": {
-      "etiqueta": "Daño económico ajustado",
-      "descripcion": "Suma de daños totales ajustados por inflación (Total Damage, Adjusted), expresada en pesos mexicanos.",
-      "unidad": "MXN",
-      "formato": "moneda",
-      "escala_sugerida": "log",
-      "categoria": "impacto económico",
-      "estadisticos": {
-        "n": 168,
-        "min": 0.0,
-        "p50": 22968088000.0,
-        "p75": 187877341600.0,
-        "p90": 870333041760.0006,
-        "p95": 1625770115840.0002,
-        "p99": 13489835605376.037,
-        "max": 43567068376000.0,
-        "media": 638857079838.0952
-      }
-    },
-    "prom_fallecidos": {
-      "etiqueta": "Fallecidos promedio por evento",
-      "descripcion": "Total de fallecidos dividido entre el número de eventos.",
-      "unidad": "personas/evento",
-      "formato": "decimal",
-      "escala_sugerida": "log",
-      "categoria": "intensidad",
-      "estadisticos": {
-        "n": 168,
-        "min": 0.0,
-        "p50": 28.855,
-        "p75": 100.615,
-        "p90": 234.0900000000001,
-        "p95": 454.6735,
-        "p99": 2286.8116000000023,
-        "max": 3306.25,
-        "media": 124.22892857142857
-      }
-    },
-    "prom_afectados": {
-      "etiqueta": "Afectados promedio por evento",
-      "descripcion": "Total de afectados dividido entre el número de eventos.",
-      "unidad": "personas/evento",
-      "formato": "decimal",
-      "escala_sugerida": "log",
-      "categoria": "intensidad",
-      "estadisticos": {
-        "n": 168,
-        "min": 0.0,
-        "p50": 52926.18,
-        "p75": 188070.405,
-        "p90": 421707.8810000001,
-        "p95": 631433.1350000001,
-        "p99": 1713648.8802000168,
-        "max": 2633088.17,
-        "media": 174994.13190476192
-      }
-    }
+  "afectados": {
+   "etiqueta": "Personas afectadas",
+   "descripcion": "Suma de población afectada (Total Affected).",
+   "unidad": "personas",
+   "formato": "entero",
+   "escala_sugerida": "log",
+   "categoria": "impacto humano",
+   "estadisticos": {
+    "n": 168,
+    "min": 0.0,
+    "p50": 1704829.0,
+    "p75": 11784952.0,
+    "p90": 33501639.50000002,
+    "p95": 55709650.40000005,
+    "p99": 552138640.4000111,
+    "max": 1771309413.0,
+    "media": 29164607.023809522
+   }
   },
-  "socio": {
-    "poblacion": {
-      "etiqueta": "Población",
-      "unidad": "habitantes"
-    },
-    "superficie_km2": {
-      "etiqueta": "Superficie",
-      "unidad": "km²"
-    },
-    "pib_mxn": {
-      "etiqueta": "PIB",
-      "unidad": "MXN"
-    },
-    "pib_pc_mxn": {
-      "etiqueta": "PIB por habitante",
-      "unidad": "MXN"
-    },
-    "densidad": {
-      "etiqueta": "Densidad de población",
-      "unidad": "hab/km²"
-    },
-    "anio_socio": {
-      "etiqueta": "Año de referencia",
-      "unidad": "año"
-    }
+  "dano_ajustado": {
+   "etiqueta": "Daño económico ajustado",
+   "descripcion": "Suma de daños totales ajustados por inflación (Total Damage, Adjusted), expresada en pesos mexicanos.",
+   "unidad": "MXN",
+   "formato": "moneda",
+   "escala_sugerida": "log",
+   "categoria": "impacto económico",
+   "estadisticos": {
+    "n": 168,
+    "min": 0.0,
+    "p50": 22968088000.0,
+    "p75": 187877341600.0,
+    "p90": 870333041760.0006,
+    "p95": 1625770115840.0002,
+    "p99": 13489835605376.037,
+    "max": 43567068376000.0,
+    "media": 638857079838.0952
+   }
   },
-  "fuentes_complementarias": [
-    "World Bank — World Development Indicators (PIB, población y superficie)",
-    "Our World in Data (contexto y validación)",
-    "CONAFOR (incendios forestales de México)"
-  ]
+  "prom_fallecidos": {
+   "etiqueta": "Fallecidos promedio por evento",
+   "descripcion": "Total de fallecidos dividido entre el número de eventos.",
+   "unidad": "personas/evento",
+   "formato": "decimal",
+   "escala_sugerida": "log",
+   "categoria": "intensidad",
+   "estadisticos": {
+    "n": 168,
+    "min": 0.0,
+    "p50": 28.855,
+    "p75": 100.615,
+    "p90": 234.0900000000001,
+    "p95": 454.6735,
+    "p99": 2286.8116000000023,
+    "max": 3306.25,
+    "media": 124.22892857142857
+   }
+  },
+  "prom_afectados": {
+   "etiqueta": "Afectados promedio por evento",
+   "descripcion": "Total de afectados dividido entre el número de eventos.",
+   "unidad": "personas/evento",
+   "formato": "decimal",
+   "escala_sugerida": "log",
+   "categoria": "intensidad",
+   "estadisticos": {
+    "n": 168,
+    "min": 0.0,
+    "p50": 52926.18,
+    "p75": 188070.405,
+    "p90": 421707.8810000001,
+    "p95": 631433.1350000001,
+    "p99": 1713648.8802000168,
+    "max": 2633088.17,
+    "media": 174994.13190476192
+   }
+  },
+  "sismos": {
+   "etiqueta": "Sismos registrados (USGS)",
+   "descripcion": "Sismos de magnitud 5.5 o superior registrados por el USGS entre 2000 y 2026. Complementa el conteo de EM-DAT; no incluye impacto.",
+   "unidad": "sismos",
+   "formato": "entero",
+   "escala_sugerida": "log",
+   "categoria": "recuento",
+   "fuente": "USGS · ANSS Comprehensive Earthquake Catalog",
+   "estadisticos": {
+    "n": 102,
+    "min": 0.0,
+    "p50": 10.0,
+    "p75": 72.25,
+    "p90": 278.6000000000002,
+    "p95": 522.0499999999997,
+    "p99": 902.1999999999996,
+    "max": 1494.0,
+    "media": 96.1078431372549
+   }
+  }
+ },
+ "socio": {
+  "poblacion": {
+   "etiqueta": "Población",
+   "unidad": "habitantes"
+  },
+  "superficie_km2": {
+   "etiqueta": "Superficie",
+   "unidad": "km²"
+  },
+  "pib_mxn": {
+   "etiqueta": "PIB",
+   "unidad": "MXN"
+  },
+  "pib_pc_mxn": {
+   "etiqueta": "PIB por habitante",
+   "unidad": "MXN"
+  },
+  "densidad": {
+   "etiqueta": "Densidad de población",
+   "unidad": "hab/km²"
+  },
+  "anio_socio": {
+   "etiqueta": "Año de referencia",
+   "unidad": "año"
+  }
+ },
+ "fuentes_complementarias": [
+  "World Bank — World Development Indicators (PIB, población y superficie)",
+  "Our World in Data (contexto y validación)",
+  "CONAFOR (incendios forestales de México)",
+  "USGS · ANSS Comprehensive Earthquake Catalog (sismos M≥5.5, 2000–2026)"
+ ]
 }

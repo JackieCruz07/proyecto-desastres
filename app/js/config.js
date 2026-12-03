@@ -15,6 +15,8 @@ const CONFIG = {
   rutaOwid: "datos/owid.json",
   rutaIncendios: "datos/incendios_mexico.json",
   rutaPuntosIncendios: "datos/incendios_puntos.geojson",
+  rutaSismos: "datos/sismos.json",
+  rutaPuntosSismos: "datos/sismos.geojson",
   rutaModeloPrediccion: "modelos/modelo_prediccion.json",
 
   /* Estado inicial de la vista 3D.
@@ -91,6 +93,10 @@ const CONFIG = {
       nombre: "Violeta",
       colores: ["#f5ecff", "#dcc6f5", "#b98ee6", "#8b5cc9", "#5b2fa8", "#2c0f5c"],
     },
+    sismos: {
+      nombre: "Oceánica",
+      colores: ["#eaf4ff", "#c3ddf7", "#8fbfe8", "#6698cc", "#3f6fa8", "#1f3f6b"],
+    },
   },
 
   /* Variables que por su enorme rango se representan mejor en escala log. */
@@ -101,6 +107,7 @@ const CONFIG = {
     dano_ajustado: "log",
     prom_fallecidos: "log",
     prom_afectados: "log",
+    sismos: "log",
   },
 };
 

@@ -15,6 +15,8 @@
   const RUTAS = {
     datos: "datos/mexico_estados.json",
     geo: "datos/estados_mexico.geojson",
+    sismos: "datos/sismos.json",
+    incendios: "datos/incendios_mexico.json",
   };
 
   const VARIABLES = {
@@ -66,6 +68,8 @@
   const estado = {
     datos: null,
     geo: null,
+    sismos: null,
+    incendios: null,
     mapa: null,
     iso: null,
     filtros: { variable: "dano_mxn", min: 2000, max: 2024, tipo: "todos" },
@@ -80,7 +84,7 @@
     alturaMaxima: 120000,
     escala: "auto", // "auto" | "lineal" | "log"
     metricaTipos: "eventos",
-    graficas: { evolucion: null, impacto: null, dano: null, tipos: null },
+    graficas: { evolucion: null, impacto: null, dano: null, tipos: null, sismos: null, incendios: null },
   };
 
   const ui = {};
@@ -684,11 +688,54 @@
     };
   }
 
-  function destruirGraficasEstado() {
-    Object.values(estado.graficas).forEach((grafica) => {
+  /** Sismos del estado según el USGS, acotados al rango de años vigente. */
+  function datosSismosEstado(nombre) {
+    const bloque = estado.sismos && estado.sismos.por_estado
+      ? estado.sismos.por_estado[nombre]
+      : null;
+    if (!bloque) return null;
+    const serie = bloque.por_anio.filter(
+      ([anio]) => anio >= estado.filtros.min && anio <= estado.filtros.max
+    );
+    if (!serie.length) return null;
+    return {
+      serie,
+      total: serie.reduce((suma, fila) => suma + fila[1], 0),
+      m6: serie.reduce((suma, fila) => suma + fila[2], 0),
+      max: serie.reduce((maximo, fila) => Math.max(maximo, fila[3]), 0),
+    };
+  }
+
+  /** Incendios del estado según CONAFOR, acotados al rango de años vigente. */
+  function datosIncendiosEstado(nombre) {
+    const fila = (estado.incendios?.estados_anual || []).find(
+      ([estadoNombre]) => estadoNombre === nombre
+    );
+    if (!fila) return null;
+    const desde = Math.max(estado.filtros.min, 2015);
+    const hasta = Math.min(estado.filtros.max, 2025);
+    const serie = fila[1].filter(([anio]) => anio >= desde && anio <= hasta);
+    if (!serie.length) return null;
+    return {
+      serie,
+      total: serie.reduce((suma, registro) => suma + registro[1], 0),
+      hectareas: serie.reduce((suma, registro) => suma + registro[2], 0),
+      desde,
+      hasta,
+    };
+  }
+
+  function destruirGraficasEstado() {    Object.values(estado.graficas).forEach((grafica) => {
       if (grafica) grafica.destroy();
     });
-    estado.graficas = { evolucion: null, impacto: null, dano: null, tipos: null };
+    estado.graficas = {
+      evolucion: null,
+      impacto: null,
+      dano: null,
+      tipos: null,
+      sismos: null,
+      incendios: null,
+    };
   }
 
   function notaGrafica(id, texto) {
@@ -953,6 +1000,140 @@
           } concentra ${porcentaje(principal[estado.metricaTipos], totalMetrica)} del total.`
         : `Sin ${metrica.etiqueta} reportados con los filtros actuales.`
     );
+
+    // --- Sismos registrados (USGS) -------------------------------------
+    const sismos = datosSismosEstado(nombreEstado(iso));
+    const canvasSismos = document.getElementById("mex-graf-sismos");
+    if (canvasSismos && sismos && sismos.serie.length) {
+      estado.graficas.sismos = new Chart(canvasSismos, {
+        type: "bar",
+        data: {
+          labels: sismos.serie.map((fila) => fila[0]),
+          datasets: [
+            {
+              label: "Sismos M≥5.5",
+              data: sismos.serie.map((fila) => fila[1]),
+              backgroundColor: "#6698cc",
+              borderRadius: 4,
+              maxBarThickness: 16,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (contexto) => `${contexto.raw} sismos M≥5.5`,
+              },
+            },
+          },
+          scales: {
+            x: {
+              ticks: { font: { size: 9 }, color: "#7a7191" },
+              grid: { display: false },
+            },
+            y: {
+              ticks: { font: { size: 9 }, color: "#3f6fa8" },
+              grid: { color: "rgba(102, 152, 204, 0.15)" },
+              beginAtZero: true,
+            },
+          },
+        },
+      });
+      notaGrafica(
+        "mex-nota-sismos",
+        `${sismos.total} sismos M≥5.5 entre ${estado.filtros.min} y ${estado.filtros.max}; ` +
+          `${sismos.m6} de magnitud 6 o más (máxima ${sismos.max.toFixed(1)}). Fuente: USGS.`
+      );
+    } else {
+      notaGrafica(
+        "mex-nota-sismos",
+        "Sin sismos M≥5.5 registrados por el USGS en el periodo."
+      );
+    }
+
+    // --- Incendios forestales (CONAFOR) --------------------------------
+    const incendios = datosIncendiosEstado(nombreEstado(iso));
+    const canvasIncendios = document.getElementById("mex-graf-incendios");
+    if (canvasIncendios && incendios && incendios.serie.length) {
+      estado.graficas.incendios = new Chart(canvasIncendios, {
+        type: "bar",
+        data: {
+          labels: incendios.serie.map((fila) => fila[0]),
+          datasets: [
+            {
+              type: "bar",
+              label: "Incendios",
+              data: incendios.serie.map((fila) => fila[1]),
+              backgroundColor: "#ee3e29",
+              borderRadius: 4,
+              maxBarThickness: 16,
+              yAxisID: "y",
+              order: 2,
+            },
+            {
+              type: "line",
+              label: "Hectáreas",
+              data: incendios.serie.map((fila) => fila[2]),
+              borderColor: "#4c1d95",
+              backgroundColor: "rgba(76, 29, 149, 0.10)",
+              tension: 0.3,
+              pointRadius: 0,
+              borderWidth: 1.8,
+              fill: true,
+              yAxisID: "y1",
+              order: 1,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: {
+              labels: { boxWidth: 8, font: { size: 9 }, color: "#3c3358" },
+            },
+            tooltip: {
+              callbacks: {
+                label: (contexto) =>
+                  `${contexto.dataset.label}: ${
+                    contexto.dataset.label === "Hectáreas"
+                      ? `${formatearSimple(contexto.raw)} ha`
+                      : formatearSimple(contexto.raw)
+                  }`,
+              },
+            },
+          },
+          scales: {
+            x: {
+              ticks: { font: { size: 9 }, color: "#7a7191" },
+              grid: { display: false },
+            },
+            y: {
+              ticks: { font: { size: 9 }, color: "#b01e10" },
+              grid: { color: "rgba(238, 62, 41, 0.10)" },
+              beginAtZero: true,
+            },
+            y1: {
+              position: "right",
+              ticks: { font: { size: 9 }, color: "#4c1d95" },
+              grid: { display: false },
+              beginAtZero: true,
+            },
+          },
+        },
+      });
+      notaGrafica(
+        "mex-nota-incendios",
+        `${formatearSimple(incendios.total)} incendios y ` +
+          `${formatearSimple(Math.round(incendios.hectareas))} hectáreas entre ` +
+          `${incendios.desde} y ${incendios.hasta}. Fuente: CONAFOR.`
+      );
+    }
   }
 
   function pintarEstado() {
@@ -972,6 +1153,8 @@
     const total = estado.nacional;
     const eventos = eventosFiltrados(iso);
     const participacion = porcentaje(datos[variable] || 0, total[variable] || 0);
+    const sismos = datosSismosEstado(nombreEstado(iso));
+    const incendios = datosIncendiosEstado(nombreEstado(iso));
 
     ui.estado.innerHTML = `
       <div class="mexico-estado__cabecera">
@@ -1030,6 +1213,37 @@
         <div class="mexico-grafica mexico-grafica--tipos"><canvas id="mex-graf-tipos"></canvas></div>
         <p class="mexico-grafica__nota" id="mex-nota-tipos"></p>
       </div>
+
+      ${
+        sismos || incendios
+          ? `
+      <div class="mexico-graficas mexico-graficas--fuentes">
+        <p class="mexico-estado__titulo mexico-graficas__separador">Otras fuentes de datos</p>
+        ${
+          sismos
+            ? `
+        <div class="mexico-graficas__cabecera">
+          <p class="mexico-estado__titulo">Sismos registrados (USGS)</p>
+          <span class="mexico-graficas__rango">${estado.filtros.min}–${estado.filtros.max}</span>
+        </div>
+        <div class="mexico-grafica"><canvas id="mex-graf-sismos"></canvas></div>
+        <p class="mexico-grafica__nota" id="mex-nota-sismos"></p>`
+            : ""
+        }
+        ${
+          incendios
+            ? `
+        <div class="mexico-graficas__cabecera">
+          <p class="mexico-estado__titulo">Incendios forestales (CONAFOR)</p>
+          <span class="mexico-graficas__rango">${incendios.desde}–${incendios.hasta}</span>
+        </div>
+        <div class="mexico-grafica"><canvas id="mex-graf-incendios"></canvas></div>
+        <p class="mexico-grafica__nota" id="mex-nota-incendios"></p>`
+            : ""
+        }
+      </div>`
+          : ""
+      }
 
       <p class="mexico-estado__titulo">Eventos más costosos del filtro</p>
       <ul class="mexico-eventos">
@@ -1426,7 +1640,7 @@
   }
 
   async function cargarJSON(ruta) {
-    const respuesta = await fetch(ruta);
+    const respuesta = await fetch(ruta, { cache: "no-store" });
     if (!respuesta.ok) throw new Error(`No se pudo cargar ${ruta} (${respuesta.status})`);
     return respuesta.json();
   }
@@ -1438,12 +1652,19 @@
     conectarEventos();
 
     try {
-      const [datos, geo] = await Promise.all([
+      const [datos, geo, sismos, incendios] = await Promise.allSettled([
         cargarJSON(RUTAS.datos),
         cargarJSON(RUTAS.geo),
+        cargarJSON(RUTAS.sismos),
+        cargarJSON(RUTAS.incendios),
       ]);
-      estado.datos = datos;
-      estado.geo = limpiarIslas(geo);
+      if (datos.status !== "fulfilled" || geo.status !== "fulfilled") {
+        throw datos.reason || geo.reason || new Error("Faltan datos base de México");
+      }
+      estado.datos = datos.value;
+      estado.geo = limpiarIslas(geo.value);
+      estado.sismos = sismos.status === "fulfilled" ? sismos.value : null;
+      estado.incendios = incendios.status === "fulfilled" ? incendios.value : null;
       estado.cargado = true;
 
       llenarControles();

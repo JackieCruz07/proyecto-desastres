@@ -11,12 +11,12 @@
     />
 
     <!-- Tipografías locales: la app funciona sin conexión a internet -->
-    <link rel="stylesheet" href="vendor/fuentes/fuentes.css?v=20261201a" />
+    <link rel="stylesheet" href="vendor/fuentes/fuentes.css?v=20261202a" />
 
     <!-- MapLibre GL JS: globo 3D, elevación y relieve temático -->
-    <link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css?v=20261201a" />
+    <link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css?v=20261202a" />
 
-    <link rel="stylesheet" href="css/estilos.css?v=20261201a" />
+    <link rel="stylesheet" href="css/estilos.css?v=20261202a" />
   </head>
 
   <body>
@@ -414,7 +414,7 @@
             <section class="bloque">
               <h2 class="bloque__titulo">Capas complementarias</h2>
               <p class="bloque__ayuda">
-                Datos de gobierno de México incorporados al atlas.
+                Datos de México y del USGS incorporados al atlas.
               </p>
 
               <label class="campo checkbox">
@@ -424,6 +424,22 @@
               <p class="bloque__nota" id="nota-incendios">
                 Se dibujan los incendios de 50 hectáreas o más, según el
                 periodo seleccionado.
+              </p>
+
+              <label class="campo checkbox">
+                <input id="chk-sismos" type="checkbox" />
+                <span>Sismos del USGS (M≥5.5)</span>
+              </label>
+              <p class="bloque__nota" id="nota-sismos">
+                Catálogo sísmico 2000–2026. Se dibujan los epicentros del
+                periodo seleccionado.
+              </p>
+
+              <p class="bloque__nota bloque__nota--fuentes">
+                Fuentes: EM-DAT (desastres e impacto), CENAPRED (México),
+                CONAFOR (incendios) y USGS (sismos). EM-DAT publica con
+                retraso, así que 2025 y 2026 pueden aparecer incompletos;
+                el catálogo del USGS sí llega hasta 2026.
               </p>
             </section>
           </div>
@@ -731,6 +747,22 @@
             </section>
           </div>
 
+          <section class="modal__bloque modal__bloque--ancho modal__bloque--sismos" id="bloque-sismos" hidden>
+            <div class="modal__bloque-cabecera">
+              <h3 class="modal__titulo">Actividad sísmica (USGS)</h3>
+              <span class="sello-fuente">M≥5.5 · 2000–2026</span>
+            </div>
+            <div class="sismos-kpis">
+              <div><span>Sismos</span><strong id="sismos-total">—</strong></div>
+              <div><span>M≥6.0</span><strong id="sismos-m6">—</strong></div>
+              <div><span>Mayor magnitud</span><strong id="sismos-max">—</strong></div>
+            </div>
+            <div class="grafico-caja grafico-caja--sismos">
+              <canvas id="graf-sismos" height="180"></canvas>
+            </div>
+            <p class="nota" id="nota-sismos-pais"></p>
+          </section>
+
           <div class="modal__grid">
             <section class="modal__bloque">
               <h3 class="modal__titulo">Desastres con más impacto humano</h3>
@@ -1024,17 +1056,17 @@
       </div>
     </dialog>
 
-    <script src="vendor/chartjs/chart.umd.js?v=20261201a"></script>
-    <script src="vendor/maplibre/maplibre-gl.js?v=20261201a"></script>
-    <script src="js/diccionario_desastres.js?v=20261201a"></script>
-    <script src="js/config.js?v=20261201a"></script>
-    <script src="js/escalas.js?v=20261201a"></script>
-    <script src="js/leyenda.js?v=20261201a"></script>
-    <script src="js/estado.js?v=20261201a"></script>
-    <script src="js/capa_tematica.js?v=20261201a"></script>
-    <script src="js/mexico_estados.js?v=20261201a"></script>
-    <script src="js/app.js?v=20261201a"></script>
-    <script src="js/prediccion.js?v=20261201a"></script>
-    <script src="js/ui_shell.js?v=20261201a"></script>
+    <script src="vendor/chartjs/chart.umd.js?v=20261202a"></script>
+    <script src="vendor/maplibre/maplibre-gl.js?v=20261202a"></script>
+    <script src="js/diccionario_desastres.js?v=20261202a"></script>
+    <script src="js/config.js?v=20261202a"></script>
+    <script src="js/escalas.js?v=20261202a"></script>
+    <script src="js/leyenda.js?v=20261202a"></script>
+    <script src="js/estado.js?v=20261202a"></script>
+    <script src="js/capa_tematica.js?v=20261202a"></script>
+    <script src="js/mexico_estados.js?v=20261202a"></script>
+    <script src="js/app.js?v=20261202a"></script>
+    <script src="js/prediccion.js?v=20261202a"></script>
+    <script src="js/ui_shell.js?v=20261202a"></script>
   </body>
 </html>

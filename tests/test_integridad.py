@@ -224,7 +224,7 @@ class TestInterfaz(unittest.TestCase):
         self.assertIn('id: "estados-relieve"', js)
         self.assertIn('on("style.load"', js)
         self.assertIn("function limpiarIslas", js)
-        self.assertIn("estado.geo = limpiarIslas(geo)", js)
+        self.assertIn("estado.geo = limpiarIslas(geo.value)", js)
         self.assertNotIn("colorDe(", js)
 
     def test_pestana_prediccion(self):
@@ -249,6 +249,42 @@ class TestInterfaz(unittest.TestCase):
         self.assertIn("renderGraficasEstado", mexico)
         self.assertIn("mex-graf-evolucion", mexico)
         self.assertIn("mex-tipos-metrica", mexico)
+
+    def test_fuentes_complementarias(self):
+        """El atlas integra el catálogo sísmico del USGS y lo muestra en la UI."""
+        import json
+
+        resumen = json.loads(
+            (RAIZ / "app" / "datos" / "sismos.json").read_text(encoding="utf-8")
+        )
+        self.assertGreaterEqual(resumen["meta"]["n_eventos"], 10000)
+        self.assertEqual(resumen["meta"]["periodo"], [2000, 2026])
+        self.assertIn("MEX", resumen["por_pais"])
+        self.assertGreater(resumen["por_pais"]["MEX"]["total"], 100)
+        self.assertIn("Guerrero", resumen["por_estado"])
+
+        puntos = json.loads(
+            (RAIZ / "app" / "datos" / "sismos.geojson").read_text(encoding="utf-8")
+        )
+        self.assertEqual(len(puntos["features"]), resumen["meta"]["n_eventos"])
+
+        metadatos = json.loads(
+            (RAIZ / "app" / "datos" / "metadatos.json").read_text(encoding="utf-8")
+        )
+        self.assertIn("sismos", metadatos["variables"])
+
+        html = (RAIZ / "app" / "index.html").read_text(encoding="utf-8")
+        app = (RAIZ / "app" / "js" / "app.js").read_text(encoding="utf-8")
+        mexico = (RAIZ / "app" / "js" / "mexico_estados.js").read_text(encoding="utf-8")
+        self.assertIn('id="chk-sismos"', html)
+        self.assertIn('id="bloque-sismos"', html)
+        self.assertIn("alternarSismos", app)
+        self.assertIn("renderBloqueSismos", app)
+        self.assertIn("isPointOnMapSurface", app)
+        self.assertIn("datosSismosEstado", mexico)
+        self.assertIn("datosIncendiosEstado", mexico)
+        self.assertIn("mex-graf-sismos", mexico)
+        self.assertIn("mex-graf-incendios", mexico)
 
     def test_prediccion_todo_en_espanol(self):
         """Tipos, subtipos y regiones del formulario se muestran en español."""
